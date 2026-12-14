@@ -1,52 +1,149 @@
 import { useEffect, useRef } from 'react';
 import { gsap, prefersReducedMotion } from '../lib/gsap';
+import { isTouchOnlyDevice } from '../lib/pointer';
 
-/** Elements that make the cursor react. */
-const INTERACTIVE = 'a, button, [role="button"], input, textarea, select, [data-cursor]';
+const INTERACTIVE = 'a, button, [role="button"], [data-cursor]';
+const TEXT_INPUT = 'input, textarea, select';
+const MEDIA_TARGET = '[data-cursor-media], [data-cursor="media"]';
+
+type CursorState = 'default' | 'interactive' | 'media' | 'text';
 
 /**
- * Two-part magnetic cursor: a small solid dot that tracks the pointer almost
- * 1:1, and a larger blurred ring that lags behind for weight.
+ * Two-part magnetic cursor restored and refined from NextLoop IT's original
+ * interaction layer: a crisp 1:1 central dot and a smoothly interpolated follower
+ * ring with context-sensitive states over buttons, links, inputs, and media.
  *
- * Hovering anything interactive expands the ring, blurs it further and fades
- * the dot — the classic agency-site "target lock". Cards with a `data-cursor`
- * label also swap the ring's contents for that text.
- *
- * Everything runs on `gsap.quickTo`, so pointer movement never triggers a
- * React render and the transforms stay on the compositor.
+ * Disabled automatically on touch-only devices, active touch input on hybrid
+ * laptops, and under prefers-reduced-motion.
  */
 export const CustomCursor = () => {
+  const layerRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    // Touch devices have no cursor to enhance, and reduced-motion users
-    // shouldn't get an extra moving element.
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!fine || prefersReducedMotion()) return;
+    if (prefersReducedMotion() || isTouchOnlyDevice()) return;
 
+    const layer = layerRef.current;
     const dot = dotRef.current;
     const ring = ringRef.current;
     const label = labelRef.current;
-    if (!dot || !ring || !label) return;
+    if (!layer || !dot || !ring || !label) return;
 
-    // Hide the native cursor only once we know we're taking over.
-    document.documentElement.classList.add('has-custom-cursor');
+    layer.dataset.cursorState = 'default';
 
     const ctx = gsap.context(() => {
-      // Different durations create the trailing/elastic relationship.
-      const dotX = gsap.quickTo(dot, 'x', { duration: 0.12, ease: 'power3.out' });
-      const dotY = gsap.quickTo(dot, 'y', { duration: 0.12, ease: 'power3.out' });
-      const ringX = gsap.quickTo(ring, 'x', { duration: 0.42, ease: 'power3.out' });
-      const ringY = gsap.quickTo(ring, 'y', { duration: 0.42, ease: 'power3.out' });
+      const dotX = gsap.quickTo(dot, 'x', { duration: 0.1, ease: 'power3.out' });
+      const dotY = gsap.quickTo(dot, 'y', { duration: 0.1, ease: 'power3.out' });
+      const ringX = gsap.quickTo(ring, 'x', { duration: 0.36, ease: 'power3.out' });
+      const ringY = gsap.quickTo(ring, 'y', { duration: 0.36, ease: 'power3.out' });
 
       let visible = false;
+      let currentState: CursorState = 'default';
+      let currentScale = 1;
+
+      const applyState = (state: CursorState, labelText = '') => {
+        currentState = state;
+        layer.dataset.cursorState = state;
+        label.textContent = labelText;
+
+        if (state === 'interactive') {
+          currentScale = labelText ? 2.3 : 1.8;
+          gsap.to(ring, {
+            scale: currentScale,
+            opacity: visible ? 1 : 0,
+            borderColor: 'rgba(7, 140, 229, 0.88)',
+            backgroundColor: 'rgba(7, 140, 229, 0.12)',
+            duration: 0.3,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          });
+          gsap.to(dot, { scale: 0.35, opacity: visible ? 0.65 : 0, duration: 0.25, overwrite: 'auto' });
+          gsap.to(label, { opacity: labelText ? 1 : 0, duration: 0.2 });
+          return;
+        }
+
+        if (state === 'media') {
+          currentScale = labelText ? 2.25 : 1.95;
+          gsap.to(ring, {
+            scale: currentScale,
+            opacity: visible ? 1 : 0,
+            borderColor: 'rgba(0, 182, 155, 0.86)',
+            backgroundColor: 'rgba(0, 182, 155, 0.10)',
+            duration: 0.32,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          });
+          gsap.to(dot, { scale: 0.35, opacity: visible ? 0.7 : 0, duration: 0.25, overwrite: 'auto' });
+          gsap.to(label, { opacity: labelText ? 1 : 0, duration: 0.2 });
+          return;
+        }
+
+        if (state === 'text') {
+          currentScale = 0.68;
+          gsap.to(ring, {
+            scale: currentScale,
+            opacity: visible ? 0.45 : 0,
+            borderColor: 'rgba(7, 140, 229, 0.65)',
+            backgroundColor: 'rgba(7, 140, 229, 0.05)',
+            duration: 0.25,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          });
+          gsap.to(dot, { scale: 0.6, opacity: visible ? 0.25 : 0, duration: 0.2, overwrite: 'auto' });
+          gsap.to(label, { opacity: 0, duration: 0.15 });
+          return;
+        }
+
+        currentScale = 1;
+        gsap.to(ring, {
+          scale: 1,
+          opacity: visible ? 1 : 0,
+          borderColor: 'var(--cursor-ring-border)',
+          backgroundColor: 'rgba(255, 255, 255, 0)',
+          duration: 0.35,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+        gsap.to(dot, { scale: 1, opacity: visible ? 1 : 0, duration: 0.25, overwrite: 'auto' });
+        gsap.to(label, { opacity: 0, duration: 0.18 });
+      };
+
+      const resolveTargetState = (
+        el: Element | null
+      ): { state: CursorState; labelText: string } => {
+        if (!el) return { state: 'default', labelText: '' };
+
+        const interactiveMatch = el.closest(INTERACTIVE);
+        if (interactiveMatch) {
+          const text = interactiveMatch.getAttribute('data-cursor') ?? '';
+          if (text === 'media') {
+            return { state: 'media', labelText: '' };
+          }
+          return { state: 'interactive', labelText: text };
+        }
+
+        const inputMatch = el.closest(TEXT_INPUT);
+        if (inputMatch) {
+          return { state: 'text', labelText: '' };
+        }
+
+        const mediaMatch = el.closest(MEDIA_TARGET);
+        if (mediaMatch) {
+          const text = mediaMatch.getAttribute('data-cursor') ?? '';
+          return { state: 'media', labelText: text === 'media' ? '' : text };
+        }
+
+        return { state: 'default', labelText: '' };
+      };
 
       const onMove = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') return;
         if (!visible) {
           visible = true;
-          gsap.to([dot, ring], { opacity: 1, duration: 0.3 });
+          document.documentElement.classList.add('has-custom-cursor');
+          gsap.to([dot, ring], { opacity: 1, duration: 0.25, overwrite: 'auto' });
         }
         dotX(e.clientX);
         dotY(e.clientY);
@@ -54,56 +151,56 @@ export const CustomCursor = () => {
         ringY(e.clientY);
       };
 
-      const onLeaveWindow = () => {
-        visible = false;
-        gsap.to([dot, ring], { opacity: 0, duration: 0.25 });
-      };
-
       const onOver = (e: PointerEvent) => {
-        const target = (e.target as HTMLElement | null)?.closest?.(INTERACTIVE);
-        if (!target) return;
-
-        const text = target.getAttribute('data-cursor') ?? '';
-        label.textContent = text;
-
-        gsap.to(ring, {
-          scale: text ? 2.6 : 1.9,
-          opacity: 1,
-          borderColor: 'rgba(125, 211, 252, 0.85)',
-          backgroundColor: 'rgba(56, 189, 248, 0.12)',
-          duration: 0.35,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
-        gsap.to(dot, { scale: 0.35, opacity: 0.6, duration: 0.3, overwrite: 'auto' });
-        gsap.to(label, { opacity: text ? 1 : 0, duration: 0.25 });
+        if (e.pointerType === 'touch') return;
+        const next = resolveTargetState(e.target as Element | null);
+        if (next.state !== currentState || next.labelText !== label.textContent) {
+          applyState(next.state, next.labelText);
+        }
       };
 
       const onOut = (e: PointerEvent) => {
-        const target = (e.target as HTMLElement | null)?.closest?.(INTERACTIVE);
-        if (!target) return;
-
-        // Ignore moves between children of the same interactive element.
-        const next = e.relatedTarget as HTMLElement | null;
-        if (next?.closest?.(INTERACTIVE) === target) return;
-
-        gsap.to(ring, {
-          scale: 1,
-          borderColor: 'rgba(148, 163, 184, 0.5)',
-          backgroundColor: 'rgba(255, 255, 255, 0)',
-          duration: 0.4,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
-        gsap.to(dot, { scale: 1, opacity: 1, duration: 0.3, overwrite: 'auto' });
-        gsap.to(label, { opacity: 0, duration: 0.2 });
+        if (e.pointerType === 'touch') return;
+        const related = e.relatedTarget as Element | null;
+        if (!related) {
+          applyState('default', '');
+          return;
+        }
+        const next = resolveTargetState(related);
+        if (next.state !== currentState || next.labelText !== label.textContent) {
+          applyState(next.state, next.labelText);
+        }
       };
 
-      // Press feedback.
-      const onDown = () =>
-        gsap.to(ring, { scale: 0.8, duration: 0.18, ease: 'power2.out', overwrite: 'auto' });
-      const onUp = () =>
-        gsap.to(ring, { scale: 1, duration: 0.35, ease: 'elastic.out(1, 0.5)', overwrite: 'auto' });
+      const onLeaveWindow = () => {
+        visible = false;
+        gsap.to([dot, ring], { opacity: 0, duration: 0.22, overwrite: 'auto' });
+      };
+
+      const onDown = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') {
+          visible = false;
+          document.documentElement.classList.remove('has-custom-cursor');
+          gsap.to([dot, ring], { opacity: 0, duration: 0.15, overwrite: 'auto' });
+          return;
+        }
+        gsap.to(ring, {
+          scale: Math.max(0.55, currentScale * 0.78),
+          duration: 0.16,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      };
+
+      const onUp = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') return;
+        gsap.to(ring, {
+          scale: currentScale,
+          duration: 0.35,
+          ease: 'elastic.out(1, 0.5)',
+          overwrite: 'auto',
+        });
+      };
 
       window.addEventListener('pointermove', onMove, { passive: true });
       document.addEventListener('pointerover', onOver, { passive: true });
@@ -129,7 +226,7 @@ export const CustomCursor = () => {
   }, []);
 
   return (
-    <div aria-hidden className="cursor-layer">
+    <div ref={layerRef} aria-hidden className="cursor-layer" data-cursor-state="default">
       <div ref={ringRef} className="cursor-ring">
         <span ref={labelRef} className="cursor-label" />
       </div>

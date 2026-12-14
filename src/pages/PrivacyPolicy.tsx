@@ -1,95 +1,97 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Layers, Mail } from 'lucide-react';
-import { useRevealOnScroll } from '../hooks/useGsap';
+import { ArrowLeft, CheckCircle2, Layers, Mail } from 'lucide-react';
+import { SEOHead } from '../components/SEOHead';
+import { COMPANY_INFO } from '../data/corporate';
 
-const collected = ['Full Name', 'Phone Number', 'Email Address', 'Project Requirements'];
+const COLLECTED = ['Full Name', 'Email Address', 'Company / Organization (Optional)', 'Project Requirements & Inquiry Details'];
 
 export const PrivacyPolicy = () => {
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
-  const scope = useRevealOnScroll<HTMLDivElement>({ y: 30, stagger: 0.08, start: 'top 95%' });
-
   return (
-    <div className="pt-28 pb-16 sm:pt-36 sm:pb-24 min-h-screen text-left relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-[520px] h-[520px] bg-blue-600/10 blur-[140px] rounded-full -z-10" />
+    <div className="pt-28 pb-20 sm:pt-32 sm:pb-24 min-h-screen">
+      <SEOHead
+        title="Privacy Policy"
+        description="Privacy Policy for NextLoop IT (Pvt) Ltd describing how inquiry and consultation data is collected, protected, and used."
+        path="/privacy-policy"
+      />
 
-      <div ref={scope} className="max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6">
         <Link
-          data-reveal
           to="/"
-          className="inline-flex items-center gap-2 text-cyan-400 font-bold mb-8 hover:text-cyan-300 transition-colors group"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-primary)] mb-8 hover:underline"
         >
-          <ArrowRight className="w-4 h-4 rotate-180 transition-transform group-hover:-translate-x-1" />
-          Back to Home
+          <ArrowLeft className="w-4 h-4" /> Back to Home
         </Link>
 
-        <div
-          data-reveal
-          className="glass p-6 sm:p-10 lg:p-12 rounded-[28px] sm:rounded-[40px] relative overflow-hidden"
-        >
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-extrabold mb-8 text-white">
-            Privacy <span className="text-gradient">Policy</span>
-          </h1>
+        <div className="surface-card p-7 sm:p-10 lg:p-12 rounded-2xl space-y-8">
+          <div className="space-y-2 border-b border-[var(--border-subtle)] pb-6">
+            <span className="eyebrow">Legal &amp; Data Protection</span>
+            <h1 className="text-3xl sm:text-4xl font-display font-bold text-[var(--text-primary)]">
+              Privacy Policy
+            </h1>
+            <p className="text-xs font-mono text-[var(--text-muted)]">
+              {COMPANY_INFO.legalName} • Last Updated: December 2026
+            </p>
+          </div>
 
-          <div className="space-y-8 text-slate-300 leading-relaxed">
-            <p className="text-base sm:text-lg">
-              NextLoop IT respects your privacy. Any information submitted through our website or
-              advertisements will only be used to contact you regarding your inquiry, project
-              request, or consultation.
+          <div className="space-y-6 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              {COMPANY_INFO.legalName} respects your privacy. Any information submitted through our
+              website, consultation forms, or direct communication channels is used solely to
+              respond to your inquiry, project request, or technical consultation.
             </p>
 
-            <div className="p-5 sm:p-6 bg-blue-500/10 border border-blue-400/20 rounded-2xl">
-              <p className="font-bold text-blue-50 flex items-start gap-3 text-sm sm:text-base">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
-                We do not sell, share, or distribute your personal information to third parties.
+            <div className="p-5 rounded-xl bg-[var(--accent-soft)] border border-[var(--border-strong)]">
+              <p className="font-semibold text-[var(--text-primary)] flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[var(--accent-primary)] shrink-0 mt-0.5" />
+                We do not sell, rent, or distribute your personal information to third parties.
               </p>
             </div>
 
-            <div className="space-y-4">
-              <h3 className="text-lg sm:text-xl font-display font-bold text-white flex items-center gap-3">
-                <Layers className="w-5 h-5 text-cyan-400" />
-                Information collected may include:
-              </h3>
-
+            <div className="space-y-3">
+              <h2 className="text-lg font-display font-bold text-[var(--text-primary)] flex items-center gap-2.5">
+                <Layers className="w-5 h-5 text-[var(--accent-primary)]" />
+                Information Collected
+              </h2>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {collected.map((item) => (
+                {COLLECTED.map((item) => (
                   <li
                     key={item}
-                    className="flex items-center gap-2.5 bg-white/[0.03] p-3.5 rounded-xl border border-white/8 text-sm sm:text-base hover:border-cyan-400/30 transition-colors"
+                    className="flex items-center gap-2.5 bg-[var(--bg-elevated)] p-3.5 rounded-xl border border-[var(--border-subtle)] text-sm text-[var(--text-primary)]"
                   >
-                    <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full" />
+                    <span className="w-1.5 h-1.5 bg-[var(--accent-primary)] rounded-full shrink-0" />
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
 
-            <p className="text-sm sm:text-base">
-              Your information is securely stored and used only for business communication purposes.
-              We follow industry-standard security protocols to ensure your data remains protected at
-              all times.
-            </p>
+            <div className="space-y-2">
+              <h2 className="text-lg font-display font-bold text-[var(--text-primary)]">
+                Data Security &amp; Retention
+              </h2>
+              <p>
+                Submitted information is transmitted over encrypted HTTPS connections and handled
+                with server-side input validation and access controls. We retain inquiry records
+                only as long as necessary to support active business communication and legal
+                obligations.
+              </p>
+            </div>
 
-            <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div className="pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <p className="text-xs text-slate-500 mb-2 font-bold uppercase tracking-[0.2em]">
-                  Questions?
+                <p className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] mb-1">
+                  Privacy Inquiries
                 </p>
                 <a
-                  href="mailto:hello@nextloopit.com"
-                  className="text-lg sm:text-xl font-bold text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-2"
+                  href={`mailto:${COMPANY_INFO.email}`}
+                  className="text-base font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-2"
                 >
-                  <Mail className="w-5 h-5" />
-                  hello@nextloopit.com
+                  <Mail className="w-4 h-4" /> {COMPANY_INFO.email}
                 </a>
               </div>
-
-              <p className="text-xs sm:text-sm text-slate-500 italic sm:text-right">
-                Last Updated: May 2026
-              </p>
+              <Link to="/terms" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] underline">
+                View Terms &amp; Conditions
+              </Link>
             </div>
           </div>
         </div>
