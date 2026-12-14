@@ -2,61 +2,107 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Outfit", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 /* ==========================================================================
-   Corporate Design Tokens — Graphite / Deep Navy + Electric Blue & Violet
+   NextLoop Industrial-Editorial Design Tokens
+   Matte Obsidian (#0A0A0B) + Architectural Bone (#EFEDE8) + Signal Blue (#2563EB)
    ========================================================================== */
 
 :root,
 :root.dark {
   color-scheme: dark;
-  --bg-canvas: #070a12;
-  --bg-surface: #0d1322;
-  --bg-elevated: #131b2e;
-  --bg-glass: rgba(13, 19, 34, 0.72);
-  --bg-nav: rgba(7, 10, 18, 0.84);
+  --bg-canvas: #0a0a0b;
+  --bg-surface: #121316;
+  --bg-elevated: #191b20;
+  --bg-nav: rgba(10, 10, 11, 0.9);
 
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-primary: #f4f4f2;
+  --text-secondary: #b8b9be;
+  --text-muted: #84868e;
 
   --accent-primary: #3b82f6;
   --accent-primary-hover: #2563eb;
-  --accent-secondary: #8b5cf6;
+  --accent-secondary: #60a5fa;
   --accent-soft: rgba(59, 130, 246, 0.14);
-  --accent-violet-soft: rgba(139, 92, 246, 0.14);
+  --accent-violet-soft: rgba(59, 130, 246, 0.12);
 
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --grid-line: rgba(148, 163, 184, 0.04);
-  --shadow-card: 0 20px 48px -28px rgba(0, 0, 0, 0.85);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --shadow-card: none;
 }
 
 :root.light {
   color-scheme: light;
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-glass: rgba(255, 255, 255, 0.82);
-  --bg-nav: rgba(248, 250, 252, 0.88);
+  --bg-canvas: #efede8;
+  --bg-surface: #f7f6f2;
+  --bg-elevated: #e5e2db;
+  --bg-nav: rgba(239, 237, 232, 0.92);
 
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
+  --text-primary: #0a0a0b;
+  --text-secondary: #37393f;
+  --text-muted: #62656e;
 
   --accent-primary: #2563eb;
   --accent-primary-hover: #1d4ed8;
-  --accent-secondary: #6d28d9;
-  --accent-soft: rgba(37, 99, 235, 0.09);
-  --accent-violet-soft: rgba(109, 40, 217, 0.09);
+  --accent-secondary: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-violet-soft: rgba(37, 99, 235, 0.1);
 
-  --border-subtle: rgba(15, 23, 42, 0.1);
-  --border-strong: rgba(15, 23, 42, 0.2);
-  --grid-line: rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 18px 40px -24px rgba(15, 23, 42, 0.14);
+  --border-subtle: rgba(10, 10, 11, 0.12);
+  --border-strong: rgba(10, 10, 11, 0.28);
+  --shadow-card: none;
+}
+
+/* ==========================================================================
+   Alternating Architectural Bands (Editorial Contrast Rhythm)
+   ========================================================================== */
+
+.band-obsidian {
+  --bg-canvas: #0a0a0b;
+  --bg-surface: #121316;
+  --bg-elevated: #191b20;
+  --text-primary: #f4f4f2;
+  --text-secondary: #b8b9be;
+  --text-muted: #84868e;
+  --accent-primary: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  background-color: #0a0a0b;
+  color: #f4f4f2;
+}
+
+.band-bone {
+  --bg-canvas: #efede8;
+  --bg-surface: #f7f6f2;
+  --bg-elevated: #e5e2db;
+  --text-primary: #0a0a0b;
+  --text-secondary: #37393f;
+  --text-muted: #62656e;
+  --accent-primary: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --border-subtle: rgba(10, 10, 11, 0.12);
+  --border-strong: rgba(10, 10, 11, 0.28);
+  background-color: #efede8;
+  color: #0a0a0b;
+}
+
+/* When user explicitly toggles Light Mode, keep hero/dark bands airy & cohesive */
+:root.light .band-hero-adaptive {
+  --bg-canvas: #efede8;
+  --bg-surface: #f7f6f2;
+  --bg-elevated: #e5e2db;
+  --text-primary: #0a0a0b;
+  --text-secondary: #37393f;
+  --text-muted: #62656e;
+  --accent-primary: #2563eb;
+  --border-subtle: rgba(10, 10, 11, 0.12);
+  --border-strong: rgba(10, 10, 11, 0.28);
+  background-color: #efede8;
+  color: #0a0a0b;
 }
 
 /* ==========================================================================
@@ -98,27 +144,11 @@ body {
   overflow-x: hidden;
   overflow-y: auto !important;
   position: relative;
-  transition: background-color 0.25s ease, color 0.25s ease;
-}
-
-/* Subtle architectural grid backdrop */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, #000 35%, transparent 100%);
-  pointer-events: none;
 }
 
 ::selection {
-  background: rgba(59, 130, 246, 0.28);
-  color: var(--text-primary);
+  background: #2563eb;
+  color: #ffffff;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
@@ -129,37 +159,25 @@ body::before {
 }
 
 /* ==========================================================================
-   Surfaces & Cards
+   Architectural Surfaces & Hairline Precision
    ========================================================================== */
 
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-card);
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .surface-card-hover:hover {
   border-color: var(--border-strong);
 }
 
-.glass-panel {
-  background: var(--bg-glass);
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-card);
-}
-
-/* ==========================================================================
-   Typography & Accents
-   ========================================================================== */
-
-.text-accent-gradient {
-  background-image: linear-gradient(110deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.tech-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
 .eyebrow {
@@ -168,44 +186,98 @@ body::before {
   gap: 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent-primary);
+  color: var(--text-muted);
 }
 
-.hairline {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+.eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-primary);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.display-headline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
 }
 
 /* ==========================================================================
-   Buttons
+   Signature Corner-Bracket Industrial CTA Buttons
    ========================================================================== */
 
-.btn-primary {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+.bracket-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.45rem 0.45rem 0.45rem 1.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background-color: var(--accent-primary);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 10px 28px -12px rgba(37, 99, 235, 0.7);
-  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--accent-primary);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.bracket-btn:hover {
+  background-color: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.bracket-btn-outline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.45rem 0.45rem 0.45rem 1.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.bracket-btn-outline:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-soft);
+}
+
+.btn-primary {
+  background-color: var(--accent-primary);
+  color: #ffffff;
+  border: 1px solid var(--accent-primary);
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 
 .btn-primary:hover {
-  filter: brightness(1.06);
-  box-shadow: 0 14px 34px -12px rgba(37, 99, 235, 0.85);
+  background-color: var(--accent-primary-hover);
 }
 
 .btn-secondary {
-  background: var(--bg-surface);
+  background-color: transparent;
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .btn-secondary:hover {
-  background: var(--bg-elevated);
   border-color: var(--accent-primary);
+  background-color: var(--accent-soft);
 }
 
 /* ==========================================================================
@@ -214,18 +286,33 @@ body::before {
 
 .navbar-scrolled {
   background: var(--bg-nav);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .scroll-progress {
   transform-origin: 0% 50%;
-  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  background-color: var(--accent-primary);
 }
 
 /* ==========================================================================
-   Forms & Focus Accessibility
+   Isometric Layered Service Stack (Pure CSS 3D)
+   ========================================================================== */
+
+.iso-stage {
+  perspective: 1100px;
+}
+
+.iso-slab {
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+/* ==========================================================================
+   Focus Accessibility & Reduced Motion
    ========================================================================== */
 
 input:focus-visible,
@@ -236,10 +323,6 @@ a:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
-
-/* ==========================================================================
-   Reduced Motion
-   ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   html {

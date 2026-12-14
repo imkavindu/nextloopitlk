@@ -1,94 +1,71 @@
 import { Link } from 'react-router-dom';
-import { Code2, Facebook, Linkedin, Mail, Phone } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { COMPANY_INFO, PRODUCTS } from '../data/corporate';
-
-const XIcon = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
-    <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932 6.064-6.933zm-1.292 19.494h2.039L6.486 3.24H4.298l13.311 17.407z" />
-  </svg>
-);
 
 export const Footer = () => {
   return (
-    <footer className="w-full relative z-20 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-[var(--border-subtle)]">
-          {/* Brand column */}
+    <footer className="band-obsidian w-full relative z-20 border-t border-[var(--border-subtle)]">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10">
+        {/* Top Architectural Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-[var(--border-subtle)]">
           <div className="lg:col-span-4 space-y-4">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#6d28d9] flex items-center justify-center">
-                <Code2 className="text-white w-5 h-5" />
+            <span className="eyebrow">
+              <span className="eyebrow-dot" /> {COMPANY_INFO.legalName}
+            </span>
+            <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-sm">
+              Private limited technology company in {COMPANY_INFO.country} engineering custom
+              software, scalable web platforms, multi-tenant SaaS products, and AI automation.
+            </p>
+            <div className="space-y-1.5 pt-2 font-mono text-xs text-[var(--text-muted)]">
+              <div>
+                <a
+                  href={`mailto:${COMPANY_INFO.email}`}
+                  className="hover:text-[var(--text-primary)] transition-colors"
+                >
+                  {COMPANY_INFO.email}
+                </a>
               </div>
               <div>
-                <span className="text-lg font-display font-bold text-[var(--text-primary)] block leading-none">
-                  NextLoop <span className="text-accent-gradient">IT</span>
-                </span>
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
-                  (Pvt) Ltd • {COMPANY_INFO.country}
-                </span>
+                <a
+                  href={COMPANY_INFO.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[var(--text-primary)] transition-colors"
+                >
+                  {COMPANY_INFO.phoneDisplay}
+                </a>
               </div>
-            </Link>
-
-            <p className="text-sm text-[var(--text-muted)] leading-relaxed max-w-sm">
-              Building intelligent software, scalable digital platforms, and AI-powered business
-              solutions engineered for long-term operational clarity.
-            </p>
-
-            <div className="space-y-2 pt-1 text-sm text-[var(--text-secondary)]">
-              <a
-                href={`mailto:${COMPANY_INFO.email}`}
-                className="flex items-center gap-2 hover:text-[var(--accent-primary)] transition-colors"
-              >
-                <Mail className="w-4 h-4 text-[var(--accent-primary)]" />
-                {COMPANY_INFO.email}
-              </a>
-              <a
-                href={COMPANY_INFO.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 hover:text-[var(--accent-primary)] transition-colors"
-              >
-                <Phone className="w-4 h-4 text-[var(--accent-primary)]" />
-                {COMPANY_INFO.phoneDisplay}
-              </a>
+              <div>{COMPANY_INFO.country} • Est. {COMPANY_INFO.foundedDisplay}</div>
             </div>
           </div>
 
-          {/* Company */}
           <div className="lg:col-span-2 space-y-3">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-[var(--text-primary)]">
-              Company
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              Navigation
             </h3>
-            <ul className="space-y-2.5 text-sm text-[var(--text-muted)]">
-              <li>
-                <Link to="/company" className="hover:text-[var(--text-primary)] transition-colors">
-                  About NextLoop IT
-                </Link>
-              </li>
-              <li>
-                <Link to="/solutions" className="hover:text-[var(--text-primary)] transition-colors">
-                  Solutions &amp; Services
-                </Link>
-              </li>
-              <li>
-                <Link to="/case-studies" className="hover:text-[var(--text-primary)] transition-colors">
-                  Case Studies
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="hover:text-[var(--text-primary)] transition-colors">
-                  Contact &amp; Consultation
-                </Link>
-              </li>
+            <ul className="space-y-2.5 text-sm text-[var(--text-secondary)]">
+              {[
+                { label: '01 Company', to: '/company' },
+                { label: '02 Solutions', to: '/solutions' },
+                { label: '03 Products', to: '/products' },
+                { label: '04 Our Work', to: '/case-studies' },
+                { label: '05 Insights', to: '/insights' },
+                { label: '06 Free Tools', to: '/tools' },
+              ].map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} className="hover:text-[var(--text-primary)] transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Ecosystem */}
           <div className="lg:col-span-3 space-y-3">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-[var(--text-primary)]">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Product Ecosystem
             </h3>
-            <ul className="space-y-2.5 text-sm text-[var(--text-muted)]">
+            <ul className="space-y-2.5 text-sm text-[var(--text-secondary)]">
               {PRODUCTS.map((p) => (
                 <li key={p.slug}>
                   <Link
@@ -97,8 +74,8 @@ export const Footer = () => {
                   >
                     <span>{p.name}</span>
                     {p.status === 'upcoming' && (
-                      <span className="text-[10px] font-mono uppercase text-[var(--accent-secondary)]">
-                        Soon
+                      <span className="font-mono text-[10px] uppercase text-[var(--accent-primary)]">
+                        [Soon]
                       </span>
                     )}
                   </Link>
@@ -107,23 +84,24 @@ export const Footer = () => {
             </ul>
           </div>
 
-          {/* Resources & Legal */}
           <div className="lg:col-span-3 space-y-3">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-[var(--text-primary)]">
-              Platforms &amp; Legal
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              Connect &amp; Legal
             </h3>
-            <ul className="space-y-2.5 text-sm text-[var(--text-muted)]">
-              <li>
-                <Link to="/insights" className="hover:text-[var(--text-primary)] transition-colors">
-                  NextLoop Insights
-                </Link>
-              </li>
-              <li>
-                <Link to="/tools" className="hover:text-[var(--text-primary)] transition-colors">
-                  Free Tools Directory
-                </Link>
-              </li>
-              <li>
+            <ul className="space-y-2.5 text-sm text-[var(--text-secondary)]">
+              {COMPANY_INFO.socials.map((s) => (
+                <li key={s.label}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[var(--text-primary)] transition-colors inline-flex items-center gap-1"
+                  >
+                    {s.label} <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
+                  </a>
+                </li>
+              ))}
+              <li className="pt-2">
                 <Link to="/privacy-policy" className="hover:text-[var(--text-primary)] transition-colors">
                   Privacy Policy
                 </Link>
@@ -137,40 +115,19 @@ export const Footer = () => {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-[var(--text-muted)] text-center sm:text-left">
-            © 2026 {COMPANY_INFO.legalName}. All rights reserved.
-          </p>
-
-          <div className="flex items-center gap-2.5">
-            <a
-              href="https://www.linkedin.com/company/nextloopit/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="NextLoop IT on LinkedIn"
-              className="w-9 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
-            >
-              <Linkedin className="w-4 h-4" />
-            </a>
-            <a
-              href="https://x.com/NextloopIT"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="NextLoop IT on X"
-              className="w-9 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
-            >
-              <XIcon className="w-3.5 h-3.5" />
-            </a>
-            <a
-              href="https://web.facebook.com/nextloopit"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="NextLoop IT on Facebook"
-              className="w-9 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
-            >
-              <Facebook className="w-4 h-4" />
-            </a>
+        {/* Oversized Editorial NEXTLOOP Wordmark */}
+        <div className="py-10 sm:py-12 border-b border-[var(--border-subtle)] overflow-hidden select-none">
+          <div className="font-display font-extrabold uppercase tracking-[-0.045em] leading-[0.86] text-[clamp(3.2rem,14.5vw,13rem)] text-[var(--text-primary)] flex items-baseline justify-between">
+            <span>
+              NEXTLOOP<span className="text-[var(--accent-primary)]">.</span>
+            </span>
           </div>
+        </div>
+
+        {/* Bottom Copyright Row */}
+        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+          <span>© 2026 {COMPANY_INFO.legalName}. All rights reserved.</span>
+          <span>Colombo / {COMPANY_INFO.country} — Built on React + WebGL</span>
         </div>
       </div>
     </footer>

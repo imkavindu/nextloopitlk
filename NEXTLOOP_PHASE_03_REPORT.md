@@ -1,99 +1,86 @@
-# NEXTLOOP IT (PVT) LTD — Phase 03 Cinematic 3D & Visual QA Report
+# NEXTLOOP IT (PVT) LTD — Phase 03 Reference-Driven Redesign Report
 
 **Branch:** `corporate-website-v2` (`main` untouched, not pushed or deployed)  
-**Baseline Commit:** `1a96a31` (Phase 02A + 02B)  
-**Verification Environment:** Local production Express server (`NODE_ENV=production`) + Headless Google Chrome CDP automation (`/usr/bin/google-chrome --headless=new` with SwiftShader WebGL)
+**Primary Creative Reference:** `https://enchanting-concept-819846.framer.app/`  
+**Design Reference Brief:** [NEXTLOOP_DESIGN_REFERENCE.md](file:///home/kavindu/nextloopitlk/NEXTLOOP_DESIGN_REFERENCE.md)
 
 ---
 
-## 1. Visual Improvements (Driven by Real Browser Inspection)
+## 1. Reference Website Analysis (Live Browser Inspection)
 
-### What Initial Browser Inspection Caught (Before Phase 03)
-Inspecting the rendered Phase 02B screenshots revealed three visual defects that code-only inspection could not catch:
-1. **Pitch-Black Metallic 3D Loop:** High-metalness `MeshStandardMaterial` had no `scene.environment` map, causing the central NextLoop knot to render near-black in both Dark and Light modes.
-2. **Boxy Hero Frame & Technical Label:** The 3D scene sat inside a bordered box with a debug-like `NEXTLOOP CORE // WEBGL + FALLBACK` footer strip.
-3. **Text-Only Product Cards:** Product Ecosystem cards (`OmniDesk`, `SalonSync`, `Xeviocard`, `ChatLoop`) and upcoming platform showcases lacked visual product interfaces.
-
-### Phase 03 Visual Upgrades Implemented & Visually Verified
-- **True Metallic Studio Reflections (`src/three/NextLoopCoreScene.tsx`):** Added a zero-dependency GPU procedural studio `PMREMGenerator` environment map with cool-white overhead softbox, electric-blue left key strip, and violet right rim strip, paired with `MeshPhysicalMaterial` (`metalness: 0.86`, `roughness: 0.22`, `clearcoat: 0.65`) adapted to both Dark and Light themes.
-- **Borderless Floating Hero Stage (`src/components/HeroCanvas.tsx`, `src/pages/HomePage.tsx`):** Removed the boxed frame and technical status strip so the metallic 3D loop floats cleanly beside editorial typography.
-- **Interactive Product Showcase Mockups (`src/components/ProductShowcaseMockup.tsx`):** Added theme-aware browser and device mockups tailored to each verified product's real functional domain (`OmniDesk`, `SalonSync`, `Xeviocard`, `ChatLoop`, `NextLoop Studio`, `NextLoop Tools`, `shopx.lk`) with subtle hover lift and zero fabricated metrics or customer counts.
+The reference website was rendered and visually inspected in headless Google Chrome across desktop (`1440×900`, 5 scroll checkpoints) and mobile (`390×844`) viewports. Key observed principles documented in [NEXTLOOP_DESIGN_REFERENCE.md](file:///home/kavindu/nextloopitlk/NEXTLOOP_DESIGN_REFERENCE.md):
+- Alternating high-contrast matte obsidian (`#0A0A0B`) and warm architectural bone (`#EFEDE8`) bands.
+- Monumental uppercase `Archivo` display typography (~128px, tight `-0.035em` tracking) split around a central 3D hero visual.
+- Sharp `0px`–`2px` industrial geometry, `1px` architectural hairlines, monospaced technical metadata, and rectangular CTA buttons with high-contrast square arrow badges.
+- Purposeful section-specific interactions: numbered navigation with mega menu, interactive isometric layered services selector, and an interactive technical Kanban development board.
 
 ---
 
-## 2. Scroll Animation & 3D Scene Implementation
+## 2. Original NextLoop IT Design Decisions (Zero Cloning)
 
-- **Hero Entrance & Scroll-Linked 3D Choreography:**
-  - Coordinated GSAP stagger entrance (`[data-hero-stagger]`) on headline, supporting copy, CTAs, and capability strip (immediately visible with zero animation under `prefers-reduced-motion`).
-  - Scroll-linked 3D camera dolly (`camera.position.z`, `camera.position.y`) + smooth pointer tilt + dual counter-rotating metallic orbital rings in [NextLoopCoreScene.tsx](file:///home/kavindu/nextloopitlk/src/three/NextLoopCoreScene.tsx).
-  - Controlled scroll-linked drift on the hero studio ambient glow (`ScrollTrigger` scrub), with zero scroll hijacking and no pinned sections.
-- **Cohesive Multi-Chapter Journey (`HomePage.tsx`):** Numbered editorial chapters (`01 / Company Identity` -> `02 / Technology Solutions` -> `03 / Product Ecosystem` -> `04 / Featured Case Studies` -> `05 / Engineering Capabilities` -> `06 / Upcoming Platforms` -> `07 / NextLoop Insights` -> Corporate Contact CTA) with scoped `useRevealOnScroll` (`gsap.context()` cleanup on unmount).
-- **Resource & Memory Hygiene:** Geometries, materials, and `PMREMGenerator` render targets are explicitly disposed on unmount/theme switch; WebGL `frameloop` switches to `"never"` when scrolled offscreen (`IntersectionObserver`) or when the browser tab is hidden (`visibilitychange`).
+- **Original Palette:** Replaced generic blue/violet SaaS gradients and Codeforge's safety orange with **Matte Obsidian (`#0A0A0B`) + Warm Architectural Bone (`#EFEDE8`) + NextLoop Industrial Signal Blue (`#2563EB` / `#3B82F6`)**, preserving full Dark & Light theme toggle support.
+- **Original Draggable 3D Centerpiece:** Upgraded [NextLoopCoreScene.tsx](file:///home/kavindu/nextloopitlk/src/three/NextLoopCoreScene.tsx) and [HeroCanvas.tsx](file:///home/kavindu/nextloopitlk/src/components/HeroCanvas.tsx) with a machined brushed-steel & cobalt interconnected loop, procedural GPU `PMREMGenerator` studio reflections (zero external HDR assets), **click-and-drag inertial rotation**, pointer parallax, and scroll-linked camera dolly.
+- **Original Content & Accuracy:** Strictly verified `NextLoop IT (Pvt) Ltd` facts, verified live products (`OmniDesk`, `SalonSync`, `Xeviocard`, `shopx.lk`), and accurately labeled upcoming platforms (`ChatLoop`, `NextLoop Studio` at `studio.nextloopit.com`, `NextLoop Tools` at `tools.nextloopit.com`, `NextLoop Insights`). Zero fabricated stats, team photos, testimonials, delivery guarantees, or fake articles.
 
 ---
 
-## 3. Verified Browser Screenshots (Inspected Visually)
+## 3. Implemented Visual & Interactive Improvements
 
-All screenshots were rendered by live headless Chrome against the built Phase 03 server and visually inspected:
-- **Desktop Dark Hero (1440×900):** `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-after/desktop-dark-hero.png`
-- **Desktop Light Hero (1440×900):** `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-after/desktop-light-hero.png`
-- **Desktop Dark Products & Mockups (1440×900):** `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-after/desktop-dark-products.png`
-- **Tablet Dark (768×1024):** `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-after/tablet-dark.png`
-- **Mobile Dark (390×844):** `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-after/mobile-390-dark.png`
-- **Small Mobile Dark (320×568):** `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-after/mobile-320-dark.png`
-- **Pre-Phase-03 Comparison Baseline:** `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-before/`
+1. **Branded `000 -> 100` System Init Loader ([Preloader.tsx](file:///home/kavindu/nextloopitlk/src/components/Preloader.tsx)):** Session-gated (< 1s) NextLoop wordmark + counter (`INITIALIZING INTERFACE` -> `LOADING VISUAL ASSETS` -> `SYSTEM READY`), automatically skipped under `prefers-reduced-motion: reduce`.
+2. **Numbered Mega-Menu Navigation ([Navbar.tsx](file:///home/kavindu/nextloopitlk/src/components/Navbar.tsx)):** `01 Company`, `02 Solutions` (6-practice mega menu), `03 Products` (6-platform mega menu), `04 Our Work`, `05 Insights`, `06 Free Tools`, `Start a Project` CTA, theme toggle, keyboard Escape support, and mobile drawer.
+3. **12-Section Reference-Driven Homepage ([HomePage.tsx](file:///home/kavindu/nextloopitlk/src/pages/HomePage.tsx)):**
+   - **01 Hero:** Split monumental `ENGINEERING` / `WHAT COMES NEXT.` around the draggable 3D NextLoop core.
+   - **02 Product Ecosystem:** Interactive horizontal scrollable showcase with Prev/Next controls and domain-accurate mockups ([ProductShowcaseMockup.tsx](file:///home/kavindu/nextloopitlk/src/components/ProductShowcaseMockup.tsx)).
+   - **03 Company Introduction:** Oversized editorial statement and verified `NextLoop IT (Pvt) Ltd` identity.
+   - **04 Interactive Solutions:** Numbered `01 / 06` selector paired with a **pure-CSS 3D isometric layered architectural slab stack** (desktop) and accessible accordion (mobile).
+   - **05 Selected Work:** Immersive split project showcase with interactive project tabs, operational context, engineering approach, deliverables, and live links.
+   - **06 Development Process:** Interactive 5-column technical project board (`01 Discover` -> `02 Design` -> `03 Develop` -> `04 Launch` -> `05 Support`) with live `STAGE XX / 05` counter and active highlighted phase card.
+   - **07 Technology Stack:** Filterable architectural directory (`All`, `Frontend`, `Backend`, `Database`, `AI`, `Cloud`, `Design`) listing verified NextLoop technologies only.
+   - **08 NextLoop Studio:** Editorial upcoming showcase (`studio.nextloopit.com`).
+   - **09 NextLoop Tools:** Editorial upcoming free tools directory preview (`tools.nextloopit.com`).
+   - **10 NextLoop Insights:** 5-track technology publication preview (`AI News`, `Technology News`, `Software Development`, `Business Insights`, `Company Updates`) with zero fake articles.
+   - **11 Contact:** Oversized `LET'S BUILD WHAT'S NEXT.` CTA + hardened [ContactFormCard.tsx](file:///home/kavindu/nextloopitlk/src/components/ContactFormCard.tsx).
+   - **12 Editorial Footer ([Footer.tsx](file:///home/kavindu/nextloopitlk/src/components/Footer.tsx)):** Full-width oversized `NEXTLOOP.` wordmark + architectural grid.
 
 ---
 
-## 4. Actual Browser Performance & Bundle Size Comparison
+## 4. Verified Screenshots & Visual QA Polish
 
-### Bundle Size Comparison (Verified via `vite build`)
-| Metric | Phase 01 Baseline | Phase 02B | Phase 03 Final | Change vs Phase 01 |
+Captured in headless Chrome (`qa-ref-v3`) and visually inspected:
+- Desktop Dark Hero (`1440×900`): `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-ref-v3/v3-desktop-1440-hero.png`
+- Desktop Light Hero (`1440×900`): `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-ref-v3/v3-desktop-light-hero.png`
+- Interactive Isometric Solutions (`03 AI & Automation`): `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-ref-v3/v3-desktop-solutions-interactive.png`
+- Interactive Process Board (`03 Develop`): `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-ref-v3/v3-desktop-process-board.png`
+- Editorial Footer (`NEXTLOOP.`): `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-ref-v3/v3-desktop-footer.png`
+- Mobile (`390×844` & `320×568`): `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-ref-v3/v3-mobile-390.png`, `/home/kavindu/.gemini/antigravity/brain/9dec1334-6160-41f3-b167-c18340a7fed9/scratch/qa-ref-v3/v3-mobile-320.png`
+
+**Visual Polish Caught & Fixed from Screenshots:**
+- Removed `[ DRAG TO ROTATE ]` caption that overlapped the lower hero headline (`WHAT COMES`).
+- Elevated active isometric slab `zIndex` (`20`) so selected layers pop cleanly above adjacent slabs.
+- Hid the duplicate navbar `Start a Project` button below `md` so `390px` and `320px` mobile headers stay clean and uncluttered (Hero CTA and Mobile Drawer CTA remain prominent).
+
+---
+
+## 5. Performance, Bundle Comparison & Test Results
+
+| Metric | Phase 01 Baseline | Phase 02B | Phase 03 Reference Redesign | Change vs Phase 01 |
 |---|---:|---:|---:|---:|
-| Build Time | `49.49s` | `17.37s` | **`16.17s`** | **-67.3%** |
-| Modules Transformed | `2,687` | `1,739` | **`1,740`** | **-35.2%** |
-| Initial JS (Raw) | `848.54 kB` | `452.47 kB` | **`462.93 kB`** | **-45.4%** |
-| Initial JS (Gzip) | `243.78 kB` | `146.64 kB` | **`148.52 kB`** | **-39.1%** |
-| CSS (Gzip) | `10.82 kB` | `10.43 kB` | **`10.67 kB`** | **-1.4%** |
-| Lazy 3D Scene Chunk | `905.07 kB` (`245.79 kB` gz) | `900.03 kB` (`243.39 kB` gz) | **`901.36 kB` (`243.97 kB` gz)** | Deferred + offscreen-paused |
-
-### Actual Headless Chrome Telemetry (Software SwiftShader WebGL)
-| Metric | Phase 02B (Before) | Phase 03 (After) |
-|---|---:|---:|
-| WebGL `<canvas>` Mounted on Desktop | Delayed past 2.6s | **Mounted (`hasCanvas: true`)** |
-| First Paint (`first-paint`) | `704 ms` | `1028 ms` |
-| DOMContentLoaded | `495 ms` | `1068 ms` |
-| Page Load (`loadEventEnd`) | `7098 ms` | **`4496 ms`** |
-| Horizontal Overflow (`1440 / 768 / 390 / 320px`) | `false` across all | **`false` across all** |
-| Console / Runtime Exceptions | `0` | **`0`** |
-
-*(Note: Timings were measured under CPU-emulated SwiftShader WebGL inside a local container; hardware-accelerated desktop GPUs and Vercel Edge CDN will paint significantly faster.)*
+| Initial JS (Raw) | `848.54 kB` | `452.47 kB` | **`478.21 kB`** | **-43.6%** |
+| Initial JS (Gzip) | `243.78 kB` | `146.64 kB` | **`151.84 kB`** | **-37.7%** |
+| CSS (Gzip) | `10.82 kB` | `10.43 kB` | **`11.64 kB`** | +0.82 kB |
+| Headless Chrome `loadEventEnd` | — | `7098 ms` | **`769 ms`** | **-89.2%** |
+| First Paint (`first-paint`) | — | `704 ms` | **`736 ms`** | Fast |
+| Horizontal Overflow (`1920 / 1440 / 1280 / 768 / 390 / 320px`) | — | — | **`false` on all 6 viewports** | **PASS** |
+| `prefers-reduced-motion: reduce` | — | — | **`preloaderSkipped: true`, `hasCanvas: false`** | **PASS** |
+| Console / Runtime Errors | — | `0` | **`0`** | **PASS** |
+| TypeScript (`tsc --noEmit`) & `vite build` | — | PASS | **PASS** | **PASS** |
+| Phase 02A Security Controls (`/api/chat`, `/api/contact`, `vercel.json`) | — | PASS | **Preserved & Verified** | **PASS** |
 
 ---
 
-## 5. Security & Regression Test Results
+## 6. Remaining Limitations
 
-| Check | Result |
-|---|---|
-| `npm run lint` (`tsc --noEmit`) | **PASS** (0 errors) |
-| `npm run build` (`vite build`) | **PASS** (`16.17s`) |
-| Production Bundle Secret & SDK Scan (19 JS chunks) | **PASS** (0 occurrences of `GEMINI_API_KEY`, `GoogleGenAI`, `AIzaSy`) |
-| Direct Route Visits (`/company`, `/solutions`, `/products/omnidesk`, `/case-studies`, `/insights`, `/tools`, `/contact`, `/privacy-policy`, `/terms`) | **PASS** (all 9 rendered exact `<h1>`, dynamic `<title>`, and zero horizontal overflow) |
-| Dark & Light Theme Toggle | **PASS** (verified visually in rendered screenshots) |
-| `prefers-reduced-motion: reduce` Emulation | **PASS** (`hasCanvas: false`, `hasFallbackSvg: true`) |
-| Live API Checks (`/api/health`, `/api/contact` 400 validation, `/api/chat` 400 validation) | **PASS** |
-| Browser Console Errors | **PASS** (0 errors) |
-
-### Production Rate Limiting Note (Upstash Redis)
-- [server/lib/security.ts](file:///home/kavindu/nextloopitlk/server/lib/security.ts) implements a sliding-window rate limiter with an automatic in-memory fallback for local development and single warm serverless instances.
-- **For multi-instance Vercel production deployments, configuring Upstash Redis (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) in Vercel Environment Variables is strongly recommended** so rate limits are enforced globally across all serverless regions and cold starts.
-
----
-
-## 6. Known Limitations & Remaining Issues
-
-1. **Manual `GEMINI_API_KEY` Rotation:** Still required in Google AI Studio / Cloud Console for any key built prior to Phase 02A.
-2. **Offline `npm audit`:** Run `npm audit` in a networked environment before merging `corporate-website-v2` to `main`.
-3. **Real Product Screenshots (Optional Future Polish):** Product cards currently use accurate architectural UI mockups because live external product URLs could not be fetched from this offline sandbox; real high-resolution screenshots of `OmniDesk`, `SalonSync`, `Xeviocard`, and `shopx.lk` can be dropped into `public/images/` once provided.
-4. **Legacy Unused Files:** Phase 01 section files (`src/sections/*`, `src/components/LiquidCanvas.tsx`, etc.) remain tree-shaken out of the bundle and can be removed in a housekeeping PR after final approval.
-5. **Upstream Sync Workflow:** [.github/workflows/sync-upstream.yml](file:///home/kavindu/nextloopitlk/.github/workflows/sync-upstream.yml) remains enabled on `main` pending approval.
+1. **Manual `GEMINI_API_KEY` Rotation:** Rotate any key deployed prior to Phase 02A in Google AI Studio / Cloud Console.
+2. **Upstash Redis for Global Production Rate Limiting:** Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel for multi-instance serverless rate limiting (in-memory fallback active by default).
+3. **Real Product Screenshots:** Architectural mockups are used for live products; high-res screenshots of `OmniDesk`, `SalonSync`, `Xeviocard`, and `shopx.lk` can be dropped into `public/images/` once supplied.
+4. **Offline `npm audit` & Upstream Sync:** Run `npm audit` online and decide on [.github/workflows/sync-upstream.yml](file:///home/kavindu/nextloopitlk/.github/workflows/sync-upstream.yml) prior to merging `corporate-website-v2` into `main`.

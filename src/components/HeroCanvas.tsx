@@ -22,73 +22,61 @@ function canRenderWebGL(): boolean {
   }
 }
 
-/**
- * Architectural static fallback shown on small/low-power devices,
- * browsers without WebGL, reduced-motion users, and before idle hydration.
- */
 const StaticOrbitalFallback = () => (
   <div className="w-full h-full flex items-center justify-center relative select-none" aria-hidden>
-    <svg viewBox="0 0 420 420" className="w-[84%] max-w-[400px] h-auto opacity-95">
+    <svg viewBox="0 0 420 420" className="w-[82%] max-w-[380px] h-auto opacity-95">
       <defs>
-        <linearGradient id="nl-ring-blue" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.45" />
+        <linearGradient id="nl-steel" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#94a3b8" stopOpacity="0.9" />
+          <stop offset="50%" stopColor="#2563eb" stopOpacity="0.8" />
+          <stop offset="100%" stopColor="#475569" stopOpacity="0.7" />
         </linearGradient>
-        <linearGradient id="nl-metal-loop" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#94a3b8" stopOpacity="0.85" />
-          <stop offset="50%" stopColor="#3b82f6" stopOpacity="0.7" />
-          <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.65" />
-        </linearGradient>
-        <radialGradient id="nl-core-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.2" />
-          <stop offset="65%" stopColor="#7c3aed" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-        </radialGradient>
       </defs>
-      <circle cx="210" cy="210" r="176" fill="url(#nl-core-glow)" />
       <ellipse
         cx="210"
         cy="210"
         rx="172"
-        ry="74"
+        ry="72"
         transform="rotate(-24 210 210)"
         fill="none"
-        stroke="url(#nl-ring-blue)"
-        strokeWidth="1.6"
+        stroke="#2563eb"
+        strokeOpacity="0.75"
+        strokeWidth="1.5"
       />
       <ellipse
         cx="210"
         cy="210"
-        rx="152"
-        ry="64"
+        rx="150"
+        ry="62"
         transform="rotate(28 210 210)"
         fill="none"
-        stroke="url(#nl-ring-blue)"
+        stroke="currentColor"
+        strokeOpacity="0.3"
         strokeWidth="1.2"
         strokeDasharray="6 6"
       />
       <circle
         cx="210"
         cy="210"
-        r="78"
+        r="76"
         fill="none"
-        stroke="url(#nl-metal-loop)"
+        stroke="url(#nl-steel)"
         strokeWidth="16"
-        strokeOpacity="0.55"
+        strokeOpacity="0.6"
       />
-      <circle cx="210" cy="210" r="46" fill="none" stroke="#60a5fa" strokeWidth="2" strokeOpacity="0.65" />
-      <circle cx="352" cy="144" r="4" fill="#3b82f6" />
-      <circle cx="72" cy="268" r="3.5" fill="#8b5cf6" />
-      <circle cx="292" cy="316" r="3" fill="#60a5fa" />
+      <circle cx="210" cy="210" r="46" fill="none" stroke="#3b82f6" strokeWidth="1.8" strokeOpacity="0.65" />
+      <circle cx="352" cy="144" r="4" fill="#2563eb" />
+      <circle cx="72" cy="268" r="3.5" fill="currentColor" fillOpacity="0.5" />
     </svg>
   </div>
 );
 
 /**
- * Lazy-loaded, viewport-aware 3D hero stage.
- * - Never blocks initial HTML/text paint (defers via requestIdleCallback).
- * - Pauses rendering when scrolled offscreen or when tab is hidden.
- * - Falls back cleanly on mobile (< 768px), reduced-motion, or non-WebGL devices.
+ * Draggable, viewport-aware 3D hero stage.
+ * - Supports click-and-drag rotation with smooth inertia on desktop.
+ * - Defers past first paint via requestIdleCallback.
+ * - Pauses rendering when scrolled offscreen or tab is hidden.
+ * - Falls back cleanly on mobile (< 768px), reduced-motion, or non-WebGL browsers.
  */
 export const HeroCanvas = () => {
   const { theme } = useTheme();
@@ -96,7 +84,11 @@ export const HeroCanvas = () => {
   const [canMount3D, setCanMount3D] = useState(false);
   const [inView, setInView] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
+  const [isDragging, setIsDragging] = useState(false);
   const reduced = useRef(prefersReducedMotion());
+
+  const dragDeltaRef = useRef({ vx: 0, vy: 0, rotX: 0, rotY: 0 });
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const isSmall = window.matchMedia('(max-width: 767px)').matches;
@@ -143,16 +135,48 @@ export const HeroCanvas = () => {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
+  useEffect(() => {
+    if (!isDragging) return;
+    const onMove = (e: PointerEvent) => {
+      if (!lastPointer.current) return;
+      const dx = e.clientX - lastPointer.current.x;
+      const dy = e.clientY - lastPointer.current.y;
+      lastPointer.current = { x: e.clientX, y: e.clientY };
+      dragDeltaRef.current.vx = dx * 0.008;
+      dragDeltaRef.current.vy = dy * 0.008;
+    };
+    const onUp = () => {
+      setIsDragging(false);
+      lastPointer.current = null;
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [isDragging]);
+
   const isRunning = canMount3D && inView && tabVisible && !reduced.current;
 
   return (
-    <div ref={containerRef} className="relative w-full h-[300px] sm:h-[400px] lg:h-[520px]">
+    <div
+      ref={containerRef}
+      onPointerDown={(e) => {
+        if (!canMount3D) return;
+        setIsDragging(true);
+        lastPointer.current = { x: e.clientX, y: e.clientY };
+      }}
+      className={`relative w-full h-[280px] sm:h-[380px] lg:h-[460px] select-none ${
+        canMount3D ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+      }`}
+    >
       {!canMount3D ? (
         <StaticOrbitalFallback />
       ) : (
         <Suspense fallback={<StaticOrbitalFallback />}>
           <Canvas
-            camera={{ position: [0, 0, 5.25], fov: 40 }}
+            camera={{ position: [0, 0, 5.15], fov: 40 }}
             dpr={[1, 1.5]}
             frameloop={isRunning ? 'always' : 'never'}
             gl={{
@@ -164,7 +188,11 @@ export const HeroCanvas = () => {
             }}
             style={{ background: 'transparent' }}
           >
-            <NextLoopCoreScene theme={theme} reducedMotion={reduced.current} />
+            <NextLoopCoreScene
+              theme={theme}
+              reducedMotion={reduced.current}
+              dragDeltaRef={dragDeltaRef}
+            />
           </Canvas>
         </Suspense>
       )}

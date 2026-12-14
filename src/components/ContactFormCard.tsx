@@ -67,9 +67,9 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
   };
 
   return (
-    <div className="surface-card rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="surface-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
       {/* Left Corporate Info Panel */}
-      <div className="lg:col-span-4 p-7 sm:p-9 bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#1e1b4b] text-white flex flex-col justify-between gap-8">
+      <div className="lg:col-span-4 p-7 sm:p-9 bg-[#121316] border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] text-white flex flex-col justify-between gap-8">
         <div>
           <span className="inline-block font-mono text-[11px] uppercase tracking-[0.18em] text-blue-300 mb-3">
             Direct Consultation

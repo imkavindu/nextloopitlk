@@ -1,319 +1,258 @@
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   CheckCircle2,
+  ChevronDown,
   ExternalLink,
-  Layers,
-  Sparkles,
-  Wrench,
 } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import { HeroCanvas } from '../components/HeroCanvas';
 import { ContactFormCard } from '../components/ContactFormCard';
 import { ProductShowcaseMockup } from '../components/ProductShowcaseMockup';
-import { useGsapContext, useRevealOnScroll } from '../hooks/useGsap';
+import { useGsapContext } from '../hooks/useGsap';
 import { gsap, EASE, prefersReducedMotion } from '../lib/gsap';
 import {
-  CAPABILITY_GROUPS,
   CASE_STUDIES,
   COMPANY_INFO,
-  INSIGHT_CATEGORIES,
+  DEVELOPMENT_PROCESS,
+  INSIGHT_EDITORIAL_TRACKS,
   PRODUCTS,
   SOLUTIONS,
+  TECH_STACK_DIRECTORY,
+  UPCOMING_TOOL_CATEGORIES,
+  type TechCategory,
 } from '../data/corporate';
 
+const TECH_FILTERS: ReadonlyArray<'All' | TechCategory> = [
+  'All',
+  'Frontend',
+  'Backend',
+  'Database',
+  'AI',
+  'Cloud',
+  'Design',
+];
+
 export const HomePage = () => {
+  const [activeSolutionIdx, setActiveSolutionIdx] = useState(0);
+  const [activeWorkIdx, setActiveWorkIdx] = useState(0);
+  const [activeProcessIdx, setActiveProcessIdx] = useState(0);
+  const [activeTechFilter, setActiveTechFilter] = useState<'All' | TechCategory>('All');
+  const ecoTrackRef = useRef<HTMLDivElement>(null);
+
   const heroScope = useGsapContext<HTMLElement>((_ctx, el) => {
     if (prefersReducedMotion()) return;
-
     const tl = gsap.timeline({ defaults: { ease: EASE.expo } });
-    tl.from(el.querySelectorAll('[data-hero-stagger]'), {
-      y: 22,
+    tl.from(el.querySelectorAll('[data-hero-line]'), {
+      yPercent: 28,
       opacity: 0,
-      duration: 0.75,
-      stagger: 0.08,
+      duration: 0.85,
+      stagger: 0.1,
       clearProps: 'transform,opacity',
-    });
-
-    // Controlled scroll-linked drift on the hero ambient studio glow (no scroll hijacking)
-    const glow = el.querySelector('[data-hero-glow]');
-    if (glow) {
-      gsap.to(glow, {
-        yPercent: 20,
-        opacity: 0.12,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.8,
-        },
-      });
-    }
+    }).from(
+      el.querySelectorAll('[data-hero-meta]'),
+      {
+        y: 16,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.06,
+        clearProps: 'transform,opacity',
+      },
+      '-=0.45'
+    );
   });
 
-  const companyScope = useRevealOnScroll<HTMLElement>({ y: 24, stagger: 0.07 });
-  const solutionsScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.06 });
-  const productsScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.08 });
-  const caseScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.08 });
-  const capScope = useRevealOnScroll<HTMLElement>({ y: 22, stagger: 0.06 });
-  const ecosystemScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.08 });
-
-  const ecosystemProducts = PRODUCTS.filter((p) => p.featuredOnHome);
+  const activeSolution = SOLUTIONS[activeSolutionIdx];
+  const activeWork = CASE_STUDIES[activeWorkIdx];
+  const activeProcess = DEVELOPMENT_PROCESS[activeProcessIdx];
   const studioProduct = PRODUCTS.find((p) => p.slug === 'nextloop-studio');
   const toolsProduct = PRODUCTS.find((p) => p.slug === 'nextloop-tools');
+
+  const filteredTech =
+    activeTechFilter === 'All'
+      ? TECH_STACK_DIRECTORY
+      : TECH_STACK_DIRECTORY.filter((t) => t.category === activeTechFilter);
+
+  const scrollEcosystem = (dir: -1 | 1) => {
+    if (!ecoTrackRef.current) return;
+    ecoTrackRef.current.scrollBy({ left: dir * 420, behavior: 'smooth' });
+  };
 
   return (
     <>
       <SEOHead
-        title="NextLoop IT (Pvt) Ltd | Engineering the Next Digital Era"
-        description="NextLoop IT (Pvt) Ltd builds intelligent software, scalable digital platforms, SaaS products, and AI-powered solutions that help businesses move forward."
+        title="NextLoop IT (Pvt) Ltd | Engineering What Comes Next"
+        description="Intelligent software, digital products and AI-powered solutions for ambitious businesses by NextLoop IT (Pvt) Ltd."
         path="/"
       />
 
-      {/* Chapter 1: Cinematic 3D Corporate Hero */}
+      {/* =====================================================================
+          SECTION 01 — EDITORIAL INDUSTRIAL HERO
+         ===================================================================== */}
       <section
         ref={heroScope}
-        className="relative pt-24 pb-16 sm:pt-30 sm:pb-20 lg:pt-32 lg:pb-24 overflow-hidden"
+        className="band-obsidian band-hero-adaptive relative pt-24 pb-16 sm:pt-28 sm:pb-20 lg:pt-30 lg:pb-24 overflow-hidden border-b border-[var(--border-subtle)]"
       >
-        <div
-          data-hero-glow
-          aria-hidden
-          className="pointer-events-none absolute -top-24 right-0 w-[480px] h-[480px] rounded-full blur-[130px] opacity-25 bg-gradient-to-br from-[#2563eb] to-[#7c3aed]"
-        />
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Technical Top Strip */}
+          <div
+            data-hero-meta
+            className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-[var(--border-subtle)] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]"
+          >
+            <span>[01] {COMPANY_INFO.legalName}</span>
+            <span className="hidden md:inline">SOFTWARE • DIGITAL PRODUCTS • AI SYSTEMS</span>
+            <span>COLOMBO — {COMPANY_INFO.country.toUpperCase()}</span>
+          </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <span data-hero-stagger className="eyebrow">
-                <span className="w-5 h-px bg-[var(--accent-primary)]" />
-                {COMPANY_INFO.legalName} • {COMPANY_INFO.country}
-              </span>
+          {/* Monumental Split Composition Around Interactive 3D Core */}
+          <div className="relative">
+            <h1 className="sr-only">Engineering what comes next.</h1>
 
-              <h1
-                data-hero-stagger
-                className="text-3xl sm:text-5xl lg:text-[3.75rem] font-display font-bold tracking-tight leading-[1.08] text-[var(--text-primary)]"
-              >
-                Engineering the{' '}
-                <span className="text-accent-gradient">Next Digital Era.</span>
-              </h1>
-
-              <p
-                data-hero-stagger
-                className="text-base sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed"
-              >
-                We build intelligent software, scalable digital platforms, and AI-powered solutions
-                that help businesses move forward.
-              </p>
-
-              <div
-                data-hero-stagger
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1"
-              >
-                <Link
-                  to="/contact"
-                  className="btn-primary px-6 py-3.5 rounded-xl text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2"
-                >
-                  Schedule a Consultation <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  to="/products"
-                  className="btn-secondary px-6 py-3.5 rounded-xl text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2"
-                >
-                  Explore Product Ecosystem
-                </Link>
-              </div>
-
-              <div
-                data-hero-stagger
-                className="pt-5 border-t border-[var(--border-subtle)] grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-4 max-w-xl"
-              >
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
-                    Core Focus
-                  </span>
-                  <span className="text-sm font-semibold text-[var(--text-primary)]">
-                    Software, SaaS &amp; AI
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
-                    Architecture
-                  </span>
-                  <span className="text-sm font-semibold text-[var(--text-primary)]">
-                    Security &amp; Scale First
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
-                    Engagement
-                  </span>
-                  <span className="text-sm font-semibold text-[var(--text-primary)]">
-                    Long-Term Partnerships
-                  </span>
-                </div>
-              </div>
+            {/* Upper-Left Oversized Display Word */}
+            <div
+              data-hero-line
+              aria-hidden
+              className="display-headline uppercase text-[clamp(2.5rem,8.4vw,7.4rem)] text-[var(--text-primary)] relative z-20 pointer-events-none"
+            >
+              ENGINEERING
             </div>
 
-            {/* Borderless floating 3D metallic centerpiece */}
-            <div className="lg:col-span-5 relative">
+            {/* Central Draggable 3D Loop */}
+            <div className="relative z-10 -my-6 sm:-my-10 lg:-my-16 max-w-2xl mx-auto">
               <HeroCanvas />
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Chapter 2: Company Introduction */}
-      <section ref={companyScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div data-reveal className="lg:col-span-5 space-y-4">
-              <span className="eyebrow">01 / Company Identity</span>
-              <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
-                A Technology Company Built Around Product Craft &amp; Engineering Rigor
-              </h2>
+            {/* Lower-Right Oversized Display Phrase */}
+            <div
+              data-hero-line
+              aria-hidden
+              className="display-headline uppercase text-[clamp(2.5rem,8.4vw,7.4rem)] text-[var(--text-primary)] text-left lg:text-right relative z-20 pointer-events-none"
+            >
+              WHAT COMES <span className="text-[var(--accent-primary)]">NEXT.</span>
             </div>
+          </div>
 
-            <div className="lg:col-span-7 space-y-6">
-              <p data-reveal className="text-base text-[var(--text-secondary)] leading-relaxed">
-                {COMPANY_INFO.legalName} is a Sri Lanka-based private limited technology company
-                specializing in custom software engineering, modern web and e-commerce platforms,
-                AI-assisted business automation, and multi-tenant SaaS products.
+          {/* Bottom Action & Metadata Bar */}
+          <div
+            data-hero-meta
+            className="mt-10 sm:mt-12 pt-8 border-t border-[var(--border-subtle)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end"
+          >
+            <div className="lg:col-span-6 space-y-6">
+              <p className="text-base sm:text-lg text-[var(--text-secondary)] max-w-xl leading-relaxed">
+                Intelligent software, digital products and AI-powered solutions for ambitious
+                businesses.
               </p>
-              <p data-reveal className="text-base text-[var(--text-muted)] leading-relaxed">
-                Alongside client engineering engagements, we design and operate our own software
-                products — bringing real-world production discipline, clean architecture, and
-                transparent collaboration to every system we deliver.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                {[
-                  {
-                    title: 'Architecture-First',
-                    desc: 'Clean, maintainable systems engineered beyond short-term prototypes.',
-                  },
-                  {
-                    title: 'Product Mindset',
-                    desc: 'Built by engineers who ship and maintain live SaaS platforms.',
-                  },
-                  {
-                    title: 'Transparent Delivery',
-                    desc: 'Clear milestones, security hygiene, and direct engineering communication.',
-                  },
-                ].map((pillar) => (
-                  <div key={pillar.title} data-reveal className="surface-card rounded-xl p-4">
-                    <h3 className="text-sm font-display font-semibold text-[var(--text-primary)] mb-1.5">
-                      {pillar.title}
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                      {pillar.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <div data-reveal>
-                <Link
-                  to="/company"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-primary)] hover:underline"
-                >
-                  Learn more about NextLoop IT <ArrowRight className="w-4 h-4" />
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <Link to="/contact" className="bracket-btn">
+                  <span>Start a Project</span>
+                  <span className="w-8 h-8 bg-[#0a0a0b] text-white flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </Link>
+
+                <Link to="/case-studies" className="bracket-btn-outline">
+                  <span>See Our Work</span>
+                  <span className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-canvas)] flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
                 </Link>
               </div>
             </div>
+
+            <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-6 lg:border-l lg:border-[var(--border-subtle)] lg:pl-8">
+              <div>
+                <span className="font-display font-bold text-xl sm:text-2xl text-[var(--text-primary)] block">
+                  06
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Core Practices
+                </span>
+              </div>
+              <div>
+                <span className="font-display font-bold text-xl sm:text-2xl text-[var(--text-primary)] block">
+                  Live + R&amp;D
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Product Ecosystem
+                </span>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <span className="font-display font-bold text-xl sm:text-2xl text-[var(--text-primary)] block">
+                  Est. 2026
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Private Limited
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Chapter 3: Technology Solutions (Bento Grid) */}
-      <section ref={solutionsScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-2xl space-y-3">
-              <span className="eyebrow">02 / Technology Solutions</span>
-              <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
-                End-to-End Engineering Capabilities
+      {/* =====================================================================
+          SECTION 02 — PRODUCT ECOSYSTEM (HORIZONTAL INTERACTIVE SHOWCASE)
+         ===================================================================== */}
+      <section className="band-bone py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div className="space-y-3 max-w-2xl">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> [ 02 / Product Ecosystem ]
+              </span>
+              <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+                Platforms Built by NextLoop.
               </h2>
-              <p className="text-sm sm:text-base text-[var(--text-muted)]">
-                Six focused practice areas designed to take organizations from architectural
-                planning through reliable production scale.
-              </p>
             </div>
-            <Link
-              to="/solutions"
-              className="btn-secondary px-4 py-2.5 rounded-lg text-sm font-semibold inline-flex items-center gap-2 self-start md:self-auto"
-            >
-              View All Solutions <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {SOLUTIONS.map((sol) => (
-              <div
-                key={sol.id}
-                data-reveal
-                className="surface-card surface-card-hover rounded-2xl p-6 flex flex-col justify-between gap-5"
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollEcosystem(-1)}
+                aria-label="Scroll products left"
+                className="w-10 h-10 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
               >
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center mb-5">
-                    <sol.icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-display font-bold text-[var(--text-primary)] mb-2.5">
-                    {sol.title}
-                  </h3>
-                  <p className="text-sm text-[var(--text-muted)] leading-relaxed">{sol.summary}</p>
-                </div>
-
-                <Link
-                  to={`/solutions#${sol.id}`}
-                  className="text-xs font-semibold text-[var(--accent-primary)] inline-flex items-center gap-1 hover:underline"
-                >
-                  Explore practice <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Chapter 4: Product Ecosystem (with Interactive UI Mockups) */}
-      <section ref={productsScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-2xl space-y-3">
-              <span className="eyebrow">03 / Product Ecosystem</span>
-              <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
-                Platforms Engineered by NextLoop IT
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--text-muted)]">
-                Live production software paired with upcoming platforms in active development.
-              </p>
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollEcosystem(1)}
+                aria-label="Scroll products right"
+                className="w-10 h-10 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <Link
+                to="/products"
+                className="ml-2 font-mono text-xs uppercase tracking-[0.12em] text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
+              >
+                All Products <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
-            <Link
-              to="/products"
-              className="btn-secondary px-4 py-2.5 rounded-lg text-sm font-semibold inline-flex items-center gap-2 self-start md:self-auto"
-            >
-              All Products <ArrowRight className="w-4 h-4" />
-            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {ecosystemProducts.map((product) => (
-              <div
+          <div
+            ref={ecoTrackRef}
+            className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-hide"
+          >
+            {PRODUCTS.map((product, idx) => (
+              <article
                 key={product.slug}
-                data-reveal
-                className="group surface-card surface-card-hover rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
+                className="group snap-start shrink-0 w-[86vw] sm:w-[400px] lg:w-[430px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-6 flex flex-col justify-between gap-5 transition-colors"
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                      {product.category}
+                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em]">
+                    <span className="text-[var(--text-muted)]">
+                      {String(idx + 1).padStart(2, '0')} / {product.category}
                     </span>
                     <span
-                      className={`text-[11px] font-mono font-semibold uppercase px-2.5 py-0.5 rounded-md ${
+                      className={`px-2 py-0.5 ${
                         product.status === 'live'
-                          ? 'bg-emerald-500/15 text-emerald-500'
-                          : 'bg-[var(--accent-violet-soft)] text-[var(--accent-secondary)]'
+                          ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
                       }`}
                     >
                       {product.statusLabel}
@@ -323,313 +262,722 @@ export const HomePage = () => {
                   <ProductShowcaseMockup slug={product.slug} />
 
                   <div>
-                    <h3 className="text-xl sm:text-2xl font-display font-bold text-[var(--text-primary)] mb-1.5">
+                    <h3 className="font-display font-bold text-2xl text-[var(--text-primary)]">
                       {product.name}
                     </h3>
-                    <p className="text-sm font-medium text-[var(--accent-primary)] mb-2.5">
-                      {product.tagline}
+                    <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--accent-primary)] mt-1">
+                      {product.plannedDomain ? `Planned: ${product.plannedDomain}` : product.tagline}
                     </p>
-                    <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed mt-3">
                       {product.summary}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-[var(--border-subtle)]">
+                <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between font-mono text-xs uppercase tracking-[0.1em]">
                   <Link
                     to={`/products/${product.slug}`}
-                    className="text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] inline-flex items-center gap-1.5 transition-colors"
+                    className="text-[var(--text-primary)] hover:text-[var(--accent-primary)] inline-flex items-center gap-1"
                   >
-                    Product Overview <ArrowRight className="w-4 h-4" />
+                    Overview <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
                   {product.status === 'live' && product.externalUrl && (
                     <a
                       href={product.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors"
+                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1"
                     >
-                      Visit Live Platform <ExternalLink className="w-3.5 h-3.5" />
+                      Live <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Chapter 5: Featured Case Studies */}
-      <section ref={caseScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-2xl space-y-3">
-              <span className="eyebrow">04 / Featured Case Studies</span>
-              <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
-                Verified Production Systems
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--text-muted)]">
-                Real-world commerce marketplaces, multi-tenant SaaS systems, and connected hardware
-                platforms engineered for operational reliability.
+      {/* =====================================================================
+          SECTION 03 — COMPANY INTRODUCTION (EDITORIAL STATEMENT)
+         ===================================================================== */}
+      <section className="band-obsidian py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-4 space-y-3">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> [ 03 / Company ]
+              </span>
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                {COMPANY_INFO.legalName}
+                <br />
+                Founded {COMPANY_INFO.foundedDisplay} • {COMPANY_INFO.country}
               </p>
+            </div>
+
+            <div className="lg:col-span-8 space-y-8">
+              <h2 className="display-headline text-3xl sm:text-5xl lg:text-6xl text-[var(--text-primary)]">
+                We engineer software systems built to outlast hype cycles.
+              </h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                <p>
+                  {COMPANY_INFO.legalName} is a private limited technology company focused on custom
+                  software engineering, modern web and e-commerce platforms, multi-tenant SaaS
+                  products, and practical AI automation.
+                </p>
+                <p>
+                  Because we architect and maintain our own software products alongside client
+                  systems, every engagement is grounded in real production discipline, server-side
+                  security, and clean technical handover.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
+                {[
+                  { num: '01', title: 'Architecture-First', desc: 'Type-safe systems engineered for clean iteration.' },
+                  { num: '02', title: 'Product Discipline', desc: 'Real operational rigor from live SaaS engineering.' },
+                  { num: '03', title: 'Direct Partnership', desc: 'Transparent milestones with zero agency bloat.' },
+                ].map((item) => (
+                  <div key={item.num} className="bg-[var(--bg-canvas)] p-5 space-y-2">
+                    <span className="font-mono text-xs text-[var(--accent-primary)]">{item.num}</span>
+                    <h3 className="font-display font-bold text-base text-[var(--text-primary)]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <Link to="/company" className="bracket-btn-outline">
+                  <span>About NextLoop IT</span>
+                  <span className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-canvas)] flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 04 — INTERACTIVE SOLUTIONS (NUMBERED SELECTOR + ISOMETRIC STACK)
+         ===================================================================== */}
+      <section className="band-obsidian py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-12 space-y-3">
+            <span className="eyebrow">
+              <span className="eyebrow-dot" /> [ 04 / Interactive Solutions ]
+            </span>
+            <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+              Capabilities Engineered to Scale.
+            </h2>
+          </div>
+
+          {/* Desktop / Tablet Interactive Split */}
+          <div className="hidden md:grid grid-cols-12 gap-10 items-center">
+            <div className="col-span-6 space-y-6">
+              <div className="font-mono text-xs tracking-[0.16em] text-[var(--text-muted)]">
+                <span className="text-[var(--accent-primary)]">
+                  {String(activeSolutionIdx + 1).padStart(2, '0')}
+                </span>{' '}
+                / {String(SOLUTIONS.length).padStart(2, '0')}
+              </div>
+
+              <h3 className="display-headline uppercase text-3xl lg:text-4xl text-[var(--text-primary)]">
+                {activeSolution.title}
+              </h3>
+
+              <p className="text-sm lg:text-base text-[var(--text-secondary)] leading-relaxed min-h-[4.5rem]">
+                {activeSolution.summary}
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {activeSolution.technologies.map((tech) => (
+                  <span
+                    key={tech}
+                    className="font-mono text-[11px] uppercase tracking-[0.1em] px-2.5 py-1 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                  >
+                    [ {tech} ]
+                  </span>
+                ))}
+              </div>
+
+              <div className="pt-2">
+                <Link to={`/solutions#${activeSolution.id}`} className="bracket-btn">
+                  <span>Explore {activeSolution.shortTitle}</span>
+                  <span className="w-8 h-8 bg-[#0a0a0b] text-white flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </Link>
+              </div>
+
+              {/* Numbered 01–06 Selector Grid */}
+              <div className="pt-6 border-t border-[var(--border-subtle)] grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {SOLUTIONS.map((sol, idx) => {
+                  const selected = idx === activeSolutionIdx;
+                  return (
+                    <button
+                      key={sol.id}
+                      type="button"
+                      onClick={() => setActiveSolutionIdx(idx)}
+                      className={`text-left px-3 py-2.5 border font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${
+                        selected
+                          ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                          : 'border-[var(--border-subtle)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <span className="text-[var(--accent-primary)] mr-1.5">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      {sol.shortTitle}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Pure CSS 3D Isometric Layered Stack (Reference-Inspired Original) */}
+            <div className="col-span-6 iso-stage flex items-center justify-center min-h-[420px]">
+              <div className="relative w-[340px] lg:w-[390px] h-[360px]">
+                {SOLUTIONS.map((sol, idx) => {
+                  const isActive = idx === activeSolutionIdx;
+                  const topOffset = idx * 44;
+                  return (
+                    <button
+                      key={sol.id}
+                      type="button"
+                      onClick={() => setActiveSolutionIdx(idx)}
+                      aria-label={`Select ${sol.title}`}
+                      style={{
+                        top: `${topOffset}px`,
+                        zIndex: isActive ? 20 : SOLUTIONS.length - idx,
+                        transform: isActive
+                          ? 'rotateX(55deg) rotateZ(-36deg) translateX(52px) translateY(-10px)'
+                          : 'rotateX(55deg) rotateZ(-36deg) translateX(0px)',
+                      }}
+                      className={`iso-slab absolute left-6 w-[250px] lg:w-[290px] h-[165px] border p-4 flex flex-col justify-between text-left cursor-pointer ${
+                        isActive
+                          ? 'bg-[#2563eb] border-[#60a5fa] text-white shadow-2xl'
+                          : 'bg-[#14161b] border-white/15 text-[#9ca3af] hover:border-white/35'
+                      }`}
+                    >
+                      <span className="font-mono text-xs font-semibold">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="font-display font-bold text-sm uppercase tracking-[0.06em]">
+                        {sol.layerLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Accessible Accordion */}
+          <div className="md:hidden divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+            {SOLUTIONS.map((sol, idx) => {
+              const open = idx === activeSolutionIdx;
+              return (
+                <div key={sol.id}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSolutionIdx(idx)}
+                    aria-expanded={open}
+                    className="w-full py-4 flex items-center justify-between gap-3 text-left"
+                  >
+                    <span className="font-display font-bold text-base text-[var(--text-primary)] flex items-center gap-3">
+                      <span className="font-mono text-xs text-[var(--accent-primary)]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      {sol.title}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${
+                        open ? 'rotate-180 text-[var(--accent-primary)]' : ''
+                      }`}
+                    />
+                  </button>
+                  {open && (
+                    <div className="pb-5 space-y-4">
+                      <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                        {sol.summary}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {sol.technologies.map((t) => (
+                          <span
+                            key={t}
+                            className="font-mono text-[10px] uppercase px-2 py-0.5 border border-[var(--border-subtle)] text-[var(--text-muted)]"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                      <Link
+                        to={`/solutions#${sol.id}`}
+                        className="inline-flex items-center gap-1 font-mono text-xs uppercase text-[var(--accent-primary)]"
+                      >
+                        Explore Practice <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 05 — SELECTED WORK (IMMERSIVE SPLIT SHOWCASE)
+         ===================================================================== */}
+      <section className="band-bone py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="space-y-3">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> [ 05 / Selected Work ]
+              </span>
+              <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+                Verified Production Systems.
+              </h2>
             </div>
             <Link
               to="/case-studies"
-              className="btn-secondary px-4 py-2.5 rounded-lg text-sm font-semibold inline-flex items-center gap-2 self-start md:self-auto"
+              className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
             >
-              View Case Studies <ArrowRight className="w-4 h-4" />
+              Full Case Studies <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {CASE_STUDIES.map((cs) => (
-              <div
-                key={cs.slug}
-                data-reveal
-                className="surface-card surface-card-hover rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5"
-              >
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--accent-primary)]">
-                    {cs.category}
+          {/* Project Selector Tabs */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)] mb-8">
+            {CASE_STUDIES.map((cs, idx) => {
+              const selected = idx === activeWorkIdx;
+              return (
+                <button
+                  key={cs.slug}
+                  type="button"
+                  onClick={() => setActiveWorkIdx(idx)}
+                  className={`p-4 text-left transition-colors ${
+                    selected
+                      ? 'bg-[#0a0a0b] text-white'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.14em] block mb-1 ${
+                      selected ? 'text-[#60a5fa]' : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {String(idx + 1).padStart(2, '0')} / {cs.category.split('&')[0].trim()}
                   </span>
-                  <h3 className="text-xl font-display font-bold text-[var(--text-primary)] mt-2 mb-3">
-                    {cs.title}
-                  </h3>
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed mb-4">
-                    {cs.summary}
-                  </p>
-                  <ul className="space-y-1.5">
-                    {cs.deliverables.map((d) => (
-                      <li
-                        key={d}
-                        className="text-xs text-[var(--text-muted)] flex items-center gap-2"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                        <span>{d}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                  <span className="font-display font-bold text-base block">
+                    {cs.clientOrProduct}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-                <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
-                  <Link
-                    to={`/case-studies#${cs.slug}`}
-                    className="text-sm font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
+          {/* Immersive Split Detail Frame */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <span className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent-primary)]">
+                {activeWork.category}
+              </span>
+              <h3 className="display-headline text-2xl sm:text-4xl text-[var(--text-primary)]">
+                {activeWork.title}
+              </h3>
+              <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                {activeWork.approach}
+              </p>
+
+              <ul className="space-y-2 pt-2">
+                {activeWork.deliverables.map((d) => (
+                  <li
+                    key={d}
+                    className="text-xs sm:text-sm text-[var(--text-secondary)] flex items-center gap-2.5"
                   >
-                    Read Technical Brief <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  {cs.liveUrl && (
-                    <a
-                      href={cs.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1"
-                    >
-                      Live Site <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                </div>
+                    <CheckCircle2 className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                    <span>{d}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-wrap items-center gap-4 pt-4">
+                <Link to={`/case-studies#${activeWork.slug}`} className="bracket-btn">
+                  <span>Case Study Brief</span>
+                  <span className="w-8 h-8 bg-[#0a0a0b] text-white flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </Link>
+                {activeWork.liveUrl && (
+                  <a
+                    href={activeWork.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-primary)] hover:text-[var(--accent-primary)] inline-flex items-center gap-1"
+                  >
+                    Visit Live System <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
-            ))}
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="p-4 sm:p-6 bg-[#0a0a0b] text-white border border-black/15">
+                <ProductShowcaseMockup
+                  slug={
+                    activeWork.slug === 'omnidesk-commerce'
+                      ? 'omnidesk'
+                      : activeWork.slug === 'salonsync-saas'
+                        ? 'salonsync'
+                        : activeWork.slug === 'xeviocard-nfc'
+                          ? 'xeviocard'
+                          : 'shopx-lk'
+                  }
+                />
+                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">
+                  <span>OPERATIONAL CONTEXT</span>
+                  <span className="text-[#60a5fa]">VERIFIED BUILD</span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed mt-2">
+                  {activeWork.challenge}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Chapter 6: Technology & Development Capabilities */}
-      <section ref={capScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl space-y-3 mb-12">
-            <span className="eyebrow">05 / Engineering Capabilities</span>
-            <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
-              Modern Foundations for Resilient Systems
-            </h2>
+      {/* =====================================================================
+          SECTION 06 — DEVELOPMENT PROCESS (INTERACTIVE TECHNICAL BOARD)
+         ===================================================================== */}
+      <section className="band-bone py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="space-y-3 max-w-2xl">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> [ 06 / Development Process ]
+              </span>
+              <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+                From Discovery to Production.
+              </h2>
+              <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+                Select any phase on the engineering board to inspect how NextLoop structures
+                delivery from initial architecture to ongoing support.
+              </p>
+            </div>
+
+            <div className="flex items-baseline gap-2 font-mono">
+              <span className="text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                STAGE
+              </span>
+              <span className="font-display font-bold text-4xl sm:text-5xl text-[var(--text-primary)]">
+                {activeProcess.num}
+              </span>
+              <span className="text-xs text-[var(--text-muted)]">/ 05</span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {CAPABILITY_GROUPS.map((group) => (
-              <div
-                key={group.title}
-                data-reveal
-                className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-5"
-              >
-                <div>
-                  <h3 className="text-base font-display font-bold text-[var(--text-primary)] mb-2">
-                    {group.title}
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                    {group.description}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[var(--border-subtle)]">
-                  {group.stack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {DEVELOPMENT_PROCESS.map((stage, idx) => {
+              const isActive = idx === activeProcessIdx;
+              return (
+                <button
+                  key={stage.num}
+                  type="button"
+                  onClick={() => setActiveProcessIdx(idx)}
+                  className={`text-left border p-4 flex flex-col justify-between gap-4 transition-all ${
+                    isActive
+                      ? 'bg-white border-[#0a0a0b] shadow-lg'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <div className="space-y-3 w-full">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] pb-2 border-b border-[var(--border-subtle)]">
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        <span className="text-[var(--accent-primary)] mr-1">{stage.num}</span>
+                        {stage.title}
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)]">{stage.code}</span>
+                    </div>
 
-      {/* Chapters 7 & 8: NextLoop Studio Showcase & NextLoop Tools Preview */}
-      <section ref={ecosystemScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="max-w-2xl space-y-3 mb-10">
-            <span className="eyebrow">06 / Upcoming Platforms</span>
-            <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
-              Next-Generation Platforms in Development
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--text-muted)]">
-              Independent software platforms currently in architecture and engineering by NextLoop
-              IT. These products are not yet publicly launched.
-            </p>
-          </div>
+                    {isActive ? (
+                      <div className="p-3.5 bg-[#2563eb] text-white space-y-1.5">
+                        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-blue-100">
+                          <span>■ ACTIVE PHASE</span>
+                          <span>{stage.code}</span>
+                        </div>
+                        <div className="font-display font-bold text-base uppercase">
+                          {stage.title}
+                        </div>
+                        <p className="text-xs text-blue-50 leading-relaxed">{stage.summary}</p>
+                      </div>
+                    ) : (
+                      <div className="h-20 border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex items-center justify-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                        Click to Inspect
+                      </div>
+                    )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {studioProduct && (
-              <div
-                data-reveal
-                className="lg:col-span-7 surface-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6"
-              >
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[var(--accent-secondary)]">
-                      <Sparkles className="w-4 h-4" /> NextLoop Studio
-                    </span>
-                    <span className="text-[11px] font-mono uppercase px-2.5 py-1 rounded-md bg-[var(--accent-violet-soft)] text-[var(--accent-secondary)]">
-                      Upcoming • {studioProduct.plannedDomain}
-                    </span>
+                    <div className="space-y-2">
+                      {stage.tasks.map((task) => (
+                        <div
+                          key={task.id}
+                          className="p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                        >
+                          <span className="font-mono text-[10px] text-[var(--text-muted)] block">
+                            {task.id}
+                          </span>
+                          <span className="text-xs font-medium text-[var(--text-primary)]">
+                            {task.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-                  <h3 className="text-2xl sm:text-3xl font-display font-bold text-[var(--text-primary)]">
-                    AI-Powered Business &amp; Marketing SaaS Platform
-                  </h3>
+      {/* =====================================================================
+          SECTION 07 — TECHNOLOGY STACK (FILTERABLE DIRECTORY)
+         ===================================================================== */}
+      <section className="band-obsidian py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <div className="space-y-3">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> [ 07 / Technology Stack ]
+              </span>
+              <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+                Verified Engineering Stack.
+              </h2>
+            </div>
 
-                  <ProductShowcaseMockup slug="nextloop-studio" />
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Technology categories">
+              {TECH_FILTERS.map((cat) => {
+                const selected = cat === activeTechFilter;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveTechFilter(cat)}
+                    className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] border transition-colors ${
+                      selected
+                        ? 'bg-[#2563eb] border-[#2563eb] text-white'
+                        : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    {studioProduct.overview}
-                  </p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    {studioProduct.capabilities.map((cap) => (
-                      <li
-                        key={cap}
-                        className="text-xs text-[var(--text-muted)] flex items-start gap-2"
-                      >
-                        <Layers className="w-3.5 h-3.5 text-[var(--accent-secondary)] shrink-0 mt-0.5" />
-                        <span>{cap}</span>
-                      </li>
-                    ))}
-                  </ul>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
+            {filteredTech.map((item) => (
+              <div
+                key={item.name}
+                className="bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)] p-5 transition-colors space-y-2"
+              >
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent-primary)]">
+                  [ {item.category} ]
+                </span>
+                <h3 className="font-display font-bold text-lg text-[var(--text-primary)]">
+                  {item.name}
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">{item.role}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 08 — NEXTLOOP STUDIO (UPCOMING AI SAAS SHOWCASE)
+         ===================================================================== */}
+      {studioProduct && (
+        <section className="band-obsidian py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-7 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-6 space-y-5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="eyebrow">
+                    <span className="eyebrow-dot" /> [ 08 / NextLoop Studio ]
+                  </span>
+                  <span className="font-mono text-[10px] uppercase px-2 py-0.5 bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                    UPCOMING • {studioProduct.plannedDomain}
+                  </span>
                 </div>
 
-                <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-4">
-                  <Link
-                    to="/products/nextloop-studio"
-                    className="btn-secondary px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5"
-                  >
-                    Platform Roadmap <ArrowRight className="w-4 h-4" />
+                <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+                  AI Workspace for Modern Business &amp; Marketing.
+                </h2>
+
+                <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                  {studioProduct.overview}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-4 pt-2">
+                  <Link to="/products/nextloop-studio" className="bracket-btn">
+                    <span>Platform Roadmap</span>
+                    <span className="w-8 h-8 bg-[#0a0a0b] text-white flex items-center justify-center">
+                      <ArrowUpRight className="w-4 h-4" />
+                    </span>
                   </Link>
                   <Link
                     to="/contact"
-                    className="text-sm font-medium text-[var(--accent-primary)] hover:underline"
+                    className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
                     Request Early Updates
                   </Link>
                 </div>
               </div>
-            )}
 
-            {toolsProduct && (
-              <div
-                data-reveal
-                className="lg:col-span-5 surface-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6"
-              >
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[var(--accent-primary)]">
-                      <Wrench className="w-4 h-4" /> NextLoop Tools
+              <div className="lg:col-span-6">
+                <ProductShowcaseMockup slug="nextloop-studio" />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================================
+          SECTION 09 — NEXTLOOP TOOLS (UPCOMING FREE TOOLS ECOSYSTEM)
+         ===================================================================== */}
+      {toolsProduct && (
+        <section className="band-bone py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+              <div className="lg:col-span-5 space-y-4">
+                <span className="eyebrow">
+                  <span className="eyebrow-dot" /> [ 09 / NextLoop Tools ]
+                </span>
+                <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+                  Free Online Tools Ecosystem.
+                </h2>
+                <p className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--accent-primary)]">
+                  Upcoming Standalone Platform — {toolsProduct.plannedDomain}
+                </p>
+                <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                  {toolsProduct.summary}
+                </p>
+                <div className="pt-2">
+                  <Link to="/tools" className="bracket-btn-outline">
+                    <span>Explore Tools Preview</span>
+                    <span className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-canvas)] flex items-center justify-center">
+                      <ArrowUpRight className="w-4 h-4" />
                     </span>
-                    <span className="text-[11px] font-mono uppercase px-2.5 py-1 rounded-md bg-[var(--accent-soft)] text-[var(--accent-primary)]">
-                      Upcoming • {toolsProduct.plannedDomain}
-                    </span>
-                  </div>
-
-                  <h3 className="text-2xl font-display font-bold text-[var(--text-primary)]">
-                    Free Online Tools Platform
-                  </h3>
-
-                  <ProductShowcaseMockup slug="nextloop-tools" />
-
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    {toolsProduct.summary}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-[var(--border-subtle)]">
-                  <Link
-                    to="/tools"
-                    className="text-sm font-semibold text-[var(--accent-primary)] inline-flex items-center gap-1.5 hover:underline"
-                  >
-                    Explore Tools Directory Preview <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
-            )}
-          </div>
-        </div>
-      </section>
 
-      {/* Chapter 9: NextLoop Insights Preview */}
-      <section className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="surface-card rounded-2xl p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <span className="eyebrow">
-                <BookOpen className="w-3.5 h-3.5" /> 07 / NextLoop Insights
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-[var(--text-primary)]">
-                Engineering Articles, Architecture Notes &amp; Verified Tech Briefings
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                NextLoop Insights is our upcoming technology publication covering software
-                architecture, AI engineering, SaaS design, and human-reviewed technology news. The
-                editorial platform and CMS are scheduled for an upcoming phase.
-              </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {INSIGHT_CATEGORIES.filter((c) => c !== 'All Topics').map((cat) => (
-                  <span
-                    key={cat}
-                    className="text-xs font-mono px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
+                {UPCOMING_TOOL_CATEGORIES.map((cat, idx) => (
+                  <div
+                    key={cat.title}
+                    className="bg-[var(--bg-surface)] p-6 flex flex-col justify-between gap-4"
                   >
-                    {cat}
-                  </span>
+                    <div className="space-y-3">
+                      <span className="font-mono text-xs text-[var(--accent-primary)]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <h3 className="font-display font-bold text-lg text-[var(--text-primary)]">
+                        {cat.title}
+                      </h3>
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                        {cat.description}
+                      </p>
+                    </div>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+                      {cat.status}
+                    </span>
+                  </div>
                 ))}
               </div>
             </div>
-            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-center gap-3">
-              <Link
-                to="/insights"
-                className="btn-primary px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2"
-              >
-                Visit NextLoop Insights <ArrowRight className="w-4 h-4" />
-              </Link>
-              <span className="text-xs text-[var(--text-muted)] text-center lg:text-right">
-                Editorial publishing pipeline in preparation
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================================
+          SECTION 10 — NEXTLOOP INSIGHTS (EDITORIAL PUBLICATION PREVIEW)
+         ===================================================================== */}
+      <section className="band-bone py-20 sm:py-28 border-b border-[var(--border-subtle)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="space-y-3 max-w-2xl">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> [ 10 / NextLoop Insights ]
               </span>
+              <h2 className="display-headline uppercase text-3xl sm:text-5xl text-[var(--text-primary)]">
+                Technology Publication Preview.
+              </h2>
+              <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+                Editorial tracks prepared for our upcoming CMS and human-reviewed publication
+                workflow. Zero fabricated articles are published prior to editorial launch.
+              </p>
             </div>
+            <Link to="/insights" className="bracket-btn-outline self-start md:self-auto">
+              <span>Visit Insights</span>
+              <span className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-canvas)] flex items-center justify-center">
+                <ArrowUpRight className="w-4 h-4" />
+              </span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
+            {INSIGHT_EDITORIAL_TRACKS.map((track) => (
+              <div
+                key={track.num}
+                className="bg-[var(--bg-surface)] p-6 flex flex-col justify-between gap-6"
+              >
+                <div className="space-y-3">
+                  <span className="inline-block px-2 py-0.5 bg-[#0a0a0b] text-white font-mono text-[10px]">
+                    {track.num}
+                  </span>
+                  <h3 className="font-display font-bold text-lg text-[var(--text-primary)]">
+                    {track.title}
+                  </h3>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                    {track.desc}
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  CMS READY — UPCOMING
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Chapter 10: Corporate Contact CTA */}
-      <section id="contact" className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      {/* =====================================================================
+          SECTION 11 — OVERSIZED CORPORATE CONTACT CTA
+         ===================================================================== */}
+      <section id="contact" className="band-obsidian py-20 sm:py-28">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="space-y-4 max-w-4xl">
+            <span className="eyebrow">
+              <span className="eyebrow-dot" /> [ 11 / Start a Project ]
+            </span>
+            <h2 className="display-headline uppercase text-4xl sm:text-6xl lg:text-7xl text-[var(--text-primary)]">
+              Let&apos;s Build What&apos;s{' '}
+              <span className="text-[var(--accent-primary)]">Next.</span>
+            </h2>
+          </div>
+
           <ContactFormCard compact />
         </div>
       </section>

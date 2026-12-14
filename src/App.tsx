@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Chatbot } from './components/Chatbot';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
+import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
 import { ScrollTrigger } from './lib/gsap';
 import { getLenis } from './lib/lenis';
@@ -86,6 +87,7 @@ export default function App() {
 
   return (
     <ThemeProvider>
+      <Preloader />
       <Router>
         <RouteScrollReset />
 

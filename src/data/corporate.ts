@@ -33,8 +33,10 @@ export interface SolutionItem {
   id: string;
   title: string;
   shortTitle: string;
+  layerLabel: string;
   summary: string;
   deliverables: string[];
+  technologies: string[];
   icon: LucideIcon;
 }
 
@@ -42,7 +44,8 @@ export const SOLUTIONS: SolutionItem[] = [
   {
     id: 'custom-software',
     title: 'Custom Software Development',
-    shortTitle: 'Custom Software',
+    shortTitle: 'Software Development',
+    layerLabel: 'SOFTWARE LAYER',
     summary:
       'End-to-end engineering of mission-critical web applications, internal operations platforms, and API-driven systems built for long-term maintainability.',
     deliverables: [
@@ -51,12 +54,14 @@ export const SOLUTIONS: SolutionItem[] = [
       'Third-party API & ERP/payment integrations',
       'Security hardening & automated deployment pipelines',
     ],
+    technologies: ['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'REST APIs'],
     icon: Code2,
   },
   {
     id: 'web-ecommerce',
     title: 'Web & E-Commerce Development',
     shortTitle: 'Web & E-Commerce',
+    layerLabel: 'COMMERCE LAYER',
     summary:
       'High-speed corporate web platforms and scalable online commerce storefronts engineered for reliability, SEO clarity, and seamless checkout flows.',
     deliverables: [
@@ -65,12 +70,14 @@ export const SOLUTIONS: SolutionItem[] = [
       'Checkout, payment & logistics integrations',
       'Technical SEO & Core Web Vitals optimization',
     ],
+    technologies: ['React 19', 'Vite', 'Tailwind CSS', 'Payment Gateways', 'Courier APIs'],
     icon: ShoppingCart,
   },
   {
     id: 'ai-automation',
     title: 'AI Solutions & Automation',
     shortTitle: 'AI & Automation',
+    layerLabel: 'AI & AUTOMATION',
     summary:
       'Practical artificial intelligence workflows, conversational assistants, and process automation integrated directly into real business operations.',
     deliverables: [
@@ -79,12 +86,14 @@ export const SOLUTIONS: SolutionItem[] = [
       'Fraud intelligence & decision-support pipelines',
       'Human-in-the-loop review & governance controls',
     ],
+    technologies: ['Gemini API', 'Structured Outputs', 'Workflow Automation', 'Node.js'],
     icon: Cpu,
   },
   {
     id: 'saas-development',
     title: 'SaaS Product Development',
-    shortTitle: 'SaaS Products',
+    shortTitle: 'SaaS Development',
+    layerLabel: 'MULTI-TENANT SAAS',
     summary:
       'Multi-tenant software products designed from MVP architecture through subscription billing, role-based access control, and scalable cloud operations.',
     deliverables: [
@@ -93,12 +102,14 @@ export const SOLUTIONS: SolutionItem[] = [
       'Subscription lifecycle & operational dashboards',
       'Iterative product roadmapping & release engineering',
     ],
+    technologies: ['Multi-Tenancy', 'RBAC', 'PostgreSQL', 'Serverless APIs', 'Vercel'],
     icon: Layers,
   },
   {
     id: 'digital-business',
     title: 'Digital Business Solutions',
     shortTitle: 'Digital Solutions',
+    layerLabel: 'DIGITAL OPERATIONS',
     summary:
       'Coordinated digital transformation initiatives connecting customer touchpoints, digital identity, cloud hosting, and operational analytics.',
     deliverables: [
@@ -107,12 +118,14 @@ export const SOLUTIONS: SolutionItem[] = [
       'Analytics instrumentation & conversion clarity',
       'Ongoing maintenance & lifecycle support',
     ],
+    technologies: ['Cloud Hosting', 'Transactional Email', 'Technical SEO', 'Analytics'],
     icon: Globe,
   },
   {
     id: 'technology-consulting',
     title: 'Technology Consulting',
     shortTitle: 'Tech Consulting',
+    layerLabel: 'ARCHITECTURE ADVISORY',
     summary:
       'Pragmatic architectural guidance, technical audits, performance reviews, and modernization roadmaps for founders and growing enterprises.',
     deliverables: [
@@ -121,6 +134,7 @@ export const SOLUTIONS: SolutionItem[] = [
       'AI readiness & automation feasibility reviews',
       'Long-term technical partnership & advisory',
     ],
+    technologies: ['Security Audits', 'System Design', 'Performance Tuning', 'Roadmapping'],
     icon: Compass,
   },
 ];
@@ -426,4 +440,110 @@ export const CONTACT_SERVICE_OPTIONS = [
   'Digital Business Solutions',
   'Technology Consulting',
   'Product Inquiry / Partnership',
+] as const;
+
+export interface ProcessStage {
+  num: string;
+  code: string;
+  title: string;
+  summary: string;
+  tasks: Array<{ id: string; label: string }>;
+}
+
+export const DEVELOPMENT_PROCESS: ProcessStage[] = [
+  {
+    num: '01',
+    code: 'NL-01',
+    title: 'Discover',
+    summary:
+      'Audit existing architecture, align on business objectives, and define clear technical scope before writing production code.',
+    tasks: [
+      { id: 'DI-01', label: 'Stakeholder discovery & scope alignment' },
+      { id: 'DI-02', label: 'Existing codebase & security audit' },
+      { id: 'DI-03', label: 'Technical architecture blueprint' },
+    ],
+  },
+  {
+    num: '02',
+    code: 'NL-02',
+    title: 'Design',
+    summary:
+      'Establish cohesive design tokens, accessible interaction flows, and data/API contracts built for maintainability.',
+    tasks: [
+      { id: 'DE-01', label: 'Information architecture & user flows' },
+      { id: 'DE-02', label: 'Design system & responsive layouts' },
+      { id: 'DE-03', label: 'API schema & data modeling' },
+    ],
+  },
+  {
+    num: '03',
+    code: 'NL-03',
+    title: 'Develop',
+    summary:
+      'Iterative full-stack engineering with strict TypeScript, security validation, and verified staging previews.',
+    tasks: [
+      { id: 'DV-01', label: 'Core platform & API engineering' },
+      { id: 'DV-02', label: 'Third-party & AI workflow integrations' },
+      { id: 'DV-03', label: 'Performance, a11y & security review' },
+    ],
+  },
+  {
+    num: '04',
+    code: 'NL-04',
+    title: 'Launch',
+    summary:
+      'Controlled production rollout with environment verification, SEO metadata checks, and rollback readiness.',
+    tasks: [
+      { id: 'LA-01', label: 'Pre-launch QA & bundle verification' },
+      { id: 'LA-02', label: 'Production deployment & DNS/SSL checks' },
+      { id: 'LA-03', label: 'Post-launch telemetry & smoke testing' },
+    ],
+  },
+  {
+    num: '05',
+    code: 'NL-05',
+    title: 'Support',
+    summary:
+      'Long-term technical partnership covering monitoring, security updates, and iterative product expansion.',
+    tasks: [
+      { id: 'SU-01', label: 'Dependency & security maintenance' },
+      { id: 'SU-02', label: 'Performance & SEO monitoring' },
+      { id: 'SU-03', label: 'Roadmap iteration & new modules' },
+    ],
+  },
+];
+
+export type TechCategory = 'Frontend' | 'Backend' | 'Database' | 'AI' | 'Cloud' | 'Design';
+
+export interface TechDirectoryItem {
+  name: string;
+  category: TechCategory;
+  role: string;
+}
+
+export const TECH_STACK_DIRECTORY: TechDirectoryItem[] = [
+  { name: 'React 19', category: 'Frontend', role: 'Component UI & SPA/SSR interfaces' },
+  { name: 'TypeScript', category: 'Frontend', role: 'End-to-end static type safety' },
+  { name: 'Vite 6', category: 'Frontend', role: 'Fast modular bundling & HMR' },
+  { name: 'Tailwind CSS 4', category: 'Frontend', role: 'Token-driven responsive design systems' },
+  { name: 'Three.js / R3F', category: 'Frontend', role: 'Interactive WebGL & 3D scenes' },
+  { name: 'GSAP & Lenis', category: 'Frontend', role: 'Scroll-driven motion & smooth scroll' },
+  { name: 'Node.js', category: 'Backend', role: 'Serverless & Express API runtimes' },
+  { name: 'Express', category: 'Backend', role: 'Structured API middleware & routing' },
+  { name: 'REST & Webhooks', category: 'Backend', role: 'Courier, payment & SaaS integrations' },
+  { name: 'PostgreSQL', category: 'Database', role: 'Relational & multi-tenant data stores' },
+  { name: 'Redis / Upstash', category: 'Database', role: 'Distributed rate limiting & caching' },
+  { name: 'Google Gemini API', category: 'AI', role: 'Server-side assistants & summarization' },
+  { name: 'AI Workflows', category: 'AI', role: 'Human-in-the-loop automation & screening' },
+  { name: 'Vercel', category: 'Cloud', role: 'Edge hosting, previews & serverless functions' },
+  { name: 'GitHub Actions', category: 'Cloud', role: 'Automated CI checks & workflows' },
+  { name: 'Figma & Design Tokens', category: 'Design', role: 'Editorial systems & interactive prototyping' },
+];
+
+export const INSIGHT_EDITORIAL_TRACKS = [
+  { num: '01', title: 'AI News', desc: 'Verified updates on foundation models, enterprise AI tooling, and governance.' },
+  { num: '02', title: 'Technology News', desc: 'Human-reviewed industry briefings with strict source attribution.' },
+  { num: '03', title: 'Software Development', desc: 'Architecture notes on React, TypeScript, APIs, WebGL, and security.' },
+  { num: '04', title: 'Business Insights', desc: 'Practical perspectives on SaaS, e-commerce operations, and digital scaling.' },
+  { num: '05', title: 'Company Updates', desc: 'Product milestones across OmniDesk, SalonSync, NextLoop Studio, and Tools.' },
 ] as const;

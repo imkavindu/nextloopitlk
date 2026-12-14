@@ -99,7 +99,7 @@ export const Chatbot = () => {
           role="dialog"
           aria-label="NextLoop IT Assistant"
         >
-          <div className="p-4 flex items-center justify-between bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#4f46e5] text-white">
+          <div className="p-4 flex items-center justify-between bg-[#0a0a0b] border-b border-white/10 text-white">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 bg-white/15 rounded-xl flex items-center justify-center">
                 <Bot className="w-5 h-5 text-white" />
