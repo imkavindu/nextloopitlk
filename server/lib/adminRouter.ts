@@ -24,6 +24,10 @@ import {
   writeAuditLog,
   type Permission,
 } from './rbac';
+import { handlePostsRoutes } from './admin/postsHandler';
+import { handleProjectsRoutes } from './admin/projectsHandler';
+import { handleInquiriesAndSettingsRoutes } from './admin/inquiriesSettingsHandler';
+import { publishDueScheduledPosts } from './scheduler';
 
 export interface AdminRequestInput {
   method: string;
@@ -71,6 +75,24 @@ function forbidden(permission: Permission): HandlerResponse {
 export async function handleAdminRequest(req: AdminRequestInput): Promise<HandlerResponse> {
   const method = req.method.toUpperCase();
   const cleanPath = ('/' + req.subPath.replace(/^\/+/, '').replace(/\/+$/, '')) || '/';
+
+  // 0. Allow authenticated CRON_SECRET bearer trigger on /api/admin/cron/publish-scheduled
+  if (cleanPath === '/cron/publish-scheduled' && (method === 'POST' || method === 'GET')) {
+    const cronSecret = process.env.CRON_SECRET?.trim();
+    const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+    if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+      try {
+        const db = getDb();
+        const publishedIds = await publishDueScheduledPosts(db);
+        return { status: 200, body: { publishedCount: publishedIds.length, publishedIds } };
+      } catch (err) {
+        if (err instanceof DatabaseUnavailableError) {
+          return { status: 503, body: { error: err.message } };
+        }
+        return { status: 500, body: { error: 'Scheduled publishing failed.' } };
+      }
+    }
+  }
 
   // 1. CSRF check for state-changing admin routes
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
@@ -495,37 +517,49 @@ export async function handleAdminRequest(req: AdminRequestInput): Promise<Handle
       };
     }
 
-    // RBAC-enforced Phase 04B/04C/04D module boundaries
-    if (cleanPath === '/posts' || cleanPath.startsWith('/posts/')) {
-      const perm: Permission =
-        method === 'GET' ? 'posts:read' : method === 'DELETE' ? 'posts:delete' : 'posts:write';
-      const denied = requirePerm(perm);
+    // Authenticated manual scheduled-publish trigger
+    if (cleanPath === '/cron/publish-scheduled' && (method === 'POST' || method === 'GET')) {
+      const denied = requirePerm('posts:publish');
       if (denied) return denied;
-      return {
-        status: 501,
-        body: { error: 'Blog post CRUD module will be enabled in Phase 04B.' },
-      };
+      const publishedIds = await publishDueScheduledPosts(db);
+      return { status: 200, body: { publishedCount: publishedIds.length, publishedIds } };
     }
 
-    if (cleanPath === '/categories' || cleanPath.startsWith('/categories/')) {
-      const denied = requirePerm('categories:manage');
-      if (denied) return denied;
-      return {
-        status: 501,
-        body: { error: 'Blog category management will be enabled in Phase 04B.' },
-      };
-    }
+    // Blog posts, categories & tags CRUD
+    const postsRes = await handlePostsRoutes({
+      db,
+      staff: staff.user,
+      method,
+      cleanPath,
+      query: req.query,
+      body: req.body,
+      clientIp: req.clientIp,
+    });
+    if (postsRes) return postsRes;
 
-    if (cleanPath === '/projects' || cleanPath.startsWith('/projects/')) {
-      const perm: Permission =
-        method === 'GET' ? 'projects:read' : method === 'DELETE' ? 'projects:delete' : 'projects:write';
-      const denied = requirePerm(perm);
-      if (denied) return denied;
-      return {
-        status: 501,
-        body: { error: 'Project CMS endpoints will be enabled in Phase 04B.' },
-      };
-    }
+    // Projects CRUD & reorder
+    const projectsRes = await handleProjectsRoutes({
+      db,
+      staff: staff.user,
+      method,
+      cleanPath,
+      query: req.query,
+      body: req.body,
+      clientIp: req.clientIp,
+    });
+    if (projectsRes) return projectsRes;
+
+    // Contact inquiries & website settings
+    const inqSetRes = await handleInquiriesAndSettingsRoutes({
+      db,
+      staff: staff.user,
+      method,
+      cleanPath,
+      query: req.query,
+      body: req.body,
+      clientIp: req.clientIp,
+    });
+    if (inqSetRes) return inqSetRes;
 
     if (cleanPath === '/media' || cleanPath.startsWith('/media/')) {
       const perm: Permission =
@@ -545,25 +579,6 @@ export async function handleAdminRequest(req: AdminRequestInput): Promise<Handle
       return {
         status: 501,
         body: { error: 'Tech news management endpoints will be enabled in Phase 04D.' },
-      };
-    }
-
-    if (cleanPath === '/inquiries' || cleanPath.startsWith('/inquiries/')) {
-      const perm: Permission = method === 'GET' ? 'inquiries:read' : 'inquiries:manage';
-      const denied = requirePerm(perm);
-      if (denied) return denied;
-      return {
-        status: 501,
-        body: { error: 'Contact inquiry management will be enabled in Phase 04B.' },
-      };
-    }
-
-    if (cleanPath === '/settings' || cleanPath.startsWith('/settings/')) {
-      const denied = requirePerm('settings:manage');
-      if (denied) return denied;
-      return {
-        status: 501,
-        body: { error: 'Website settings management will be enabled in Phase 04B.' },
       };
     }
 

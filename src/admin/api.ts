@@ -36,6 +36,112 @@ export interface AuditLogEntry {
   createdAt: string;
 }
 
+export interface BlogCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  displayOrder: number;
+  postCount?: number;
+}
+
+export interface BlogTag {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export type PostStatus = 'draft' | 'published' | 'scheduled' | 'archived';
+
+export interface BlogPostRecord {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  contentHtml: string;
+  contentJson?: unknown;
+  featuredImageUrl: string | null;
+  authorId: string | null;
+  authorName?: string | null;
+  categoryId: string | null;
+  categoryName?: string | null;
+  status: PostStatus;
+  publishedAt: string | null;
+  scheduledFor: string | null;
+  seoTitle: string | null;
+  metaDescription: string | null;
+  ogImageUrl: string | null;
+  sourceUrl: string | null;
+  tags: BlogTag[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PostRevisionRecord {
+  id: string;
+  title: string;
+  status: string;
+  changeNote: string | null;
+  createdAt: string;
+  editorName: string | null;
+}
+
+export type ProjectPubStatus = 'draft' | 'published' | 'archived';
+export type ProjectDevStatus = 'live' | 'in_development' | 'upcoming' | 'completed';
+
+export interface ProjectGalleryImage {
+  id?: string;
+  imageUrl: string;
+  mediaAssetId?: string | null;
+  caption?: string | null;
+  altText: string;
+  displayOrder?: number;
+}
+
+export interface ProjectRecord {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  category: string;
+  shortDescription: string;
+  fullDescription: string;
+  technologies: string[];
+  coverImageId: string | null;
+  coverImageUrl: string | null;
+  websiteUrl: string | null;
+  developmentStatus: ProjectDevStatus | string;
+  publicationStatus: ProjectPubStatus | string;
+  featured: boolean;
+  displayOrder: number;
+  seoTitle: string | null;
+  metaDescription: string | null;
+  ogImageUrl: string | null;
+  gallery: ProjectGalleryImage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContactInquiryRecord {
+  id: string;
+  name: string;
+  email: string;
+  company: string | null;
+  service: string;
+  message: string;
+  status: 'new' | 'reviewed' | 'replied' | 'archived' | string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WebsiteSettingRecord {
+  key: string;
+  value: Record<string, unknown>;
+  description: string | null;
+  updatedAt: string;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -61,6 +167,7 @@ async function apiJson<T>(url: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+// Auth & Staff
 export async function signInStaff(email: string, password: string): Promise<void> {
   await apiJson('/api/auth/sign-in/email', {
     method: 'POST',
@@ -143,4 +250,186 @@ export async function fetchAuditLogs(page = 1, limit = 25): Promise<{
   total: number;
 }> {
   return apiJson(`/api/admin/audit-logs?page=${page}&limit=${limit}`);
+}
+
+// Blog Categories & Tags
+export async function fetchCategories(): Promise<{ categories: BlogCategory[] }> {
+  return apiJson('/api/admin/categories');
+}
+
+export async function createCategory(payload: {
+  name: string;
+  slug?: string;
+  description?: string;
+  displayOrder?: number;
+}): Promise<{ category: BlogCategory }> {
+  return apiJson('/api/admin/categories', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function updateCategory(
+  id: string,
+  payload: Partial<{ name: string; slug: string; description: string; displayOrder: number }>
+): Promise<{ category: BlogCategory }> {
+  return apiJson(`/api/admin/categories/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  await apiJson(`/api/admin/categories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+// Blog Posts & Revisions
+export async function fetchAdminPosts(params?: {
+  q?: string;
+  status?: string;
+  categoryId?: string;
+  page?: number;
+  limit?: number;
+}): Promise<{ posts: BlogPostRecord[]; page: number; limit: number; total: number }> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  if (params?.status && params.status !== 'all') qs.set('status', params.status);
+  if (params?.categoryId) qs.set('categoryId', params.categoryId);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString();
+  return apiJson(`/api/admin/posts${query ? `?${query}` : ''}`);
+}
+
+export async function fetchAdminPostDetail(id: string): Promise<{
+  post: BlogPostRecord;
+  revisions: PostRevisionRecord[];
+}> {
+  return apiJson(`/api/admin/posts/${encodeURIComponent(id)}`);
+}
+
+export async function createAdminPost(payload: {
+  title: string;
+  slug?: string;
+  excerpt: string;
+  contentHtml: string;
+  contentJson?: unknown;
+  featuredImageUrl?: string | null;
+  categoryId?: string | null;
+  tags?: string[];
+  status: PostStatus;
+  scheduledFor?: string | null;
+  seoTitle?: string | null;
+  metaDescription?: string | null;
+  ogImageUrl?: string | null;
+  sourceUrl?: string | null;
+  changeNote?: string;
+}): Promise<{ post: BlogPostRecord }> {
+  return apiJson('/api/admin/posts', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function updateAdminPost(
+  id: string,
+  payload: Record<string, unknown>
+): Promise<{ post: BlogPostRecord }> {
+  return apiJson(`/api/admin/posts/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function restorePostRevision(
+  postId: string,
+  revisionId: string
+): Promise<{ post: BlogPostRecord }> {
+  return apiJson(
+    `/api/admin/posts/${encodeURIComponent(postId)}/restore/${encodeURIComponent(revisionId)}`,
+    { method: 'POST', body: JSON.stringify({}) }
+  );
+}
+
+export async function deleteAdminPost(id: string): Promise<void> {
+  await apiJson(`/api/admin/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+// Projects
+export async function fetchAdminProjects(params?: {
+  q?: string;
+  publicationStatus?: string;
+}): Promise<{ projects: ProjectRecord[] }> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  if (params?.publicationStatus && params.publicationStatus !== 'all') {
+    qs.set('publicationStatus', params.publicationStatus);
+  }
+  const query = qs.toString();
+  return apiJson(`/api/admin/projects${query ? `?${query}` : ''}`);
+}
+
+export async function createAdminProject(payload: Record<string, unknown>): Promise<{
+  project: ProjectRecord;
+}> {
+  return apiJson('/api/admin/projects', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function updateAdminProject(
+  id: string,
+  payload: Record<string, unknown>
+): Promise<{ project: ProjectRecord }> {
+  return apiJson(`/api/admin/projects/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function reorderAdminProjects(
+  items: Array<{ id: string; displayOrder: number }>
+): Promise<void> {
+  await apiJson('/api/admin/projects/reorder', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
+  });
+}
+
+export async function deleteAdminProject(id: string): Promise<void> {
+  await apiJson(`/api/admin/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+// Inquiries & Settings
+export async function fetchAdminInquiries(params?: {
+  q?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}): Promise<{ inquiries: ContactInquiryRecord[]; page: number; limit: number; total: number }> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  if (params?.status && params.status !== 'all') qs.set('status', params.status);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString();
+  return apiJson(`/api/admin/inquiries${query ? `?${query}` : ''}`);
+}
+
+export async function updateAdminInquiry(
+  id: string,
+  payload: { status?: string; notes?: string | null }
+): Promise<{ inquiry: ContactInquiryRecord }> {
+  return apiJson(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteAdminInquiry(id: string): Promise<void> {
+  await apiJson(`/api/admin/inquiries/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function fetchWebsiteSettings(): Promise<{ settings: WebsiteSettingRecord[] }> {
+  return apiJson('/api/admin/settings');
+}
+
+export async function saveWebsiteSetting(payload: {
+  key: string;
+  value: Record<string, unknown>;
+  description?: string;
+}): Promise<{ setting: WebsiteSettingRecord }> {
+  return apiJson('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
 }

@@ -14,6 +14,7 @@ import {
   Settings,
   Shield,
   Sun,
+  Tag,
   Users,
   X,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ interface AdminNavItem {
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, permission: 'overview:read', end: true },
   { label: 'Blog Posts', to: '/admin/posts', icon: FileText, permission: 'posts:read' },
+  { label: 'Categories', to: '/admin/categories', icon: Tag, permission: 'categories:manage' },
   { label: 'Projects', to: '/admin/projects', icon: FolderKanban, permission: 'projects:read' },
   { label: 'Media Library', to: '/admin/media', icon: ImageIcon, permission: 'media:read' },
   { label: 'Tech News', to: '/admin/news', icon: Newspaper, permission: 'news:read' },

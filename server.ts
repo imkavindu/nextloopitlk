@@ -32,7 +32,7 @@ app.all('/api/auth/*', async (req, res) => {
   await handleAuthHttp(req, res);
 });
 
-app.use(express.json({ limit: '64kb' }));
+app.use(express.json({ limit: '512kb' }));
 
 // Minimal health check — never expose environment variable metadata
 app.get('/api/health', (_req, res) => {

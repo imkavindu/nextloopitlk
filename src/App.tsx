@@ -60,6 +60,18 @@ const AdminLoginPage = lazy(() =>
 const AdminOverviewPage = lazy(() =>
   import('./pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage }))
 );
+const AdminPostsPage = lazy(() =>
+  import('./pages/admin/AdminPostsPage').then((m) => ({ default: m.AdminPostsPage }))
+);
+const AdminProjectsPage = lazy(() =>
+  import('./pages/admin/AdminProjectsPage').then((m) => ({ default: m.AdminProjectsPage }))
+);
+const AdminInquiriesPage = lazy(() =>
+  import('./pages/admin/AdminInquiriesPage').then((m) => ({ default: m.AdminInquiriesPage }))
+);
+const AdminSettingsPage = lazy(() =>
+  import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
+);
 const AdminUsersPage = lazy(() =>
   import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
 );
@@ -140,28 +152,9 @@ const AppShell = () => {
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin" element={<AdminOverviewPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
-            <Route
-              path="/admin/posts"
-              element={
-                <AdminSectionPlaceholder
-                  title="Blog Posts & Categories"
-                  permission="posts:read"
-                  stageLabel="Scheduled for Phase 04B"
-                  description="Database-backed TipTap editorial workspace, categories, tags, drafts, scheduled publishing, and revision history."
-                />
-              }
-            />
-            <Route
-              path="/admin/projects"
-              element={
-                <AdminSectionPlaceholder
-                  title="Project Management"
-                  permission="projects:read"
-                  stageLabel="Scheduled for Phase 04B"
-                  description="Database-backed portfolio manager for creating, previewing, publishing, unpublishing, and ordering approved client and platform projects."
-                />
-              }
-            />
+            <Route path="/admin/posts" element={<AdminPostsPage initialTab="posts" />} />
+            <Route path="/admin/categories" element={<AdminPostsPage initialTab="categories" />} />
+            <Route path="/admin/projects" element={<AdminProjectsPage />} />
             <Route
               path="/admin/media"
               element={
@@ -184,17 +177,7 @@ const AppShell = () => {
                 />
               }
             />
-            <Route
-              path="/admin/inquiries"
-              element={
-                <AdminSectionPlaceholder
-                  title="Contact Inquiries"
-                  permission="inquiries:read"
-                  stageLabel="Scheduled for Phase 04B"
-                  description="Database-backed contact form submissions synced with /api/contact."
-                />
-              }
-            />
+            <Route path="/admin/inquiries" element={<AdminInquiriesPage />} />
             <Route
               path="/admin/audit-logs"
               element={
@@ -207,17 +190,7 @@ const AppShell = () => {
                 />
               }
             />
-            <Route
-              path="/admin/settings"
-              element={
-                <AdminSectionPlaceholder
-                  title="Website Settings"
-                  permission="settings:manage"
-                  stageLabel="Scheduled for Phase 04B"
-                  description="Corporate identity, SEO defaults, and operational toggles persisted in PostgreSQL."
-                />
-              }
-            />
+            <Route path="/admin/settings" element={<AdminSettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </AdminAuthProvider>
