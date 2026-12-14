@@ -4,38 +4,38 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>NextLoop IT (Pvt) Ltd | Engineering What Comes Next</title>
+    <title>NextLoop IT (Pvt) Ltd | Technology That Moves Business Forward</title>
     <meta
       name="description"
-      content="NextLoop IT (Pvt) Ltd is a Sri Lanka-based technology company building intelligent software, digital products, and AI-powered solutions for ambitious businesses."
+      content="NextLoop IT (Pvt) Ltd designs and builds intelligent software, scalable digital platforms, SaaS products, and AI-powered solutions for modern businesses."
     />
     <link rel="canonical" href="https://www.nextloopit.com/" />
-    <meta name="theme-color" content="#0a0a0b" />
+    <meta name="theme-color" content="#06182f" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NextLoop IT (Pvt) Ltd" />
-    <meta property="og:title" content="NextLoop IT (Pvt) Ltd | Engineering What Comes Next" />
+    <meta property="og:title" content="NextLoop IT (Pvt) Ltd | Technology That Moves Business Forward" />
     <meta
       property="og:description"
-      content="Intelligent software, digital products and AI-powered solutions for ambitious businesses."
+      content="We design and build intelligent software, digital platforms, and AI-powered solutions for modern businesses."
     />
     <meta property="og:url" content="https://www.nextloopit.com/" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@NextloopIT" />
-    <meta name="twitter:title" content="NextLoop IT (Pvt) Ltd | Engineering What Comes Next" />
+    <meta name="twitter:title" content="NextLoop IT (Pvt) Ltd | Technology That Moves Business Forward" />
     <meta
       name="twitter:description"
-      content="Intelligent software, digital products and AI-powered solutions for ambitious businesses."
+      content="We design and build intelligent software, digital platforms, and AI-powered solutions for modern businesses."
     />
 
-    <!-- Non-blocking Google Fonts: Archivo (Display) + Inter (Body) + JetBrains Mono (Technical) -->
+    <!-- Non-blocking Google Fonts: Plus Jakarta Sans (Display/Headings) + Inter (Body) + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
 
@@ -73,6 +73,8 @@
           root.classList.remove('light', 'dark');
           root.classList.add(theme);
           root.dataset.theme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#06182f' : '#f5f8fc');
         } catch (e) {}
       })();
     </script>

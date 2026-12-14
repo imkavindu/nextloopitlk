@@ -2,107 +2,69 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Archivo", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 /* ==========================================================================
-   NextLoop Industrial-Editorial Design Tokens
-   Matte Obsidian (#0A0A0B) + Architectural Bone (#EFEDE8) + Signal Blue (#2563EB)
+   NextLoopIT Semantic Brand Design System
+   Derived directly from the original NextLoopIT logo:
+   Deep Navy (#06182F), Brand Blue (#078CE5), Brand Teal (#00B69B), Off-White (#F5F8FC)
    ========================================================================== */
 
 :root,
 :root.dark {
   color-scheme: dark;
-  --bg-canvas: #0a0a0b;
-  --bg-surface: #121316;
-  --bg-elevated: #191b20;
-  --bg-nav: rgba(10, 10, 11, 0.9);
+  --bg-canvas: #06182f;
+  --bg-surface: #0b2240;
+  --bg-elevated: #112d52;
+  --bg-subtle: #091d38;
+  --bg-nav: rgba(6, 24, 47, 0.86);
+  --bg-nav-pill: rgba(11, 34, 64, 0.9);
 
-  --text-primary: #f4f4f2;
-  --text-secondary: #b8b9be;
-  --text-muted: #84868e;
+  --text-primary: #f5f8fc;
+  --text-secondary: #bfd1e6;
+  --text-muted: #84a0bf;
 
-  --accent-primary: #3b82f6;
-  --accent-primary-hover: #2563eb;
-  --accent-secondary: #60a5fa;
-  --accent-soft: rgba(59, 130, 246, 0.14);
-  --accent-violet-soft: rgba(59, 130, 246, 0.12);
+  --accent-primary: #078ce5;
+  --accent-primary-hover: #0677c4;
+  --accent-teal: #00b69b;
+  --accent-secondary: #00b69b;
+  --accent-soft: rgba(7, 140, 229, 0.14);
+  --accent-teal-soft: rgba(0, 182, 155, 0.14);
+  --accent-violet-soft: rgba(0, 182, 155, 0.14);
 
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.24);
-  --shadow-card: none;
+  --border-subtle: rgba(191, 209, 230, 0.12);
+  --border-strong: rgba(191, 209, 230, 0.24);
+  --shadow-card: 0 22px 48px -24px rgba(2, 10, 24, 0.72);
+  --shadow-elevated: 0 28px 64px -20px rgba(2, 10, 24, 0.82);
 }
 
 :root.light {
   color-scheme: light;
-  --bg-canvas: #efede8;
-  --bg-surface: #f7f6f2;
-  --bg-elevated: #e5e2db;
-  --bg-nav: rgba(239, 237, 232, 0.92);
+  --bg-canvas: #f5f8fc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eaf1f8;
+  --bg-subtle: #edf3fa;
+  --bg-nav: rgba(245, 248, 252, 0.88);
+  --bg-nav-pill: rgba(255, 255, 255, 0.94);
 
-  --text-primary: #0a0a0b;
-  --text-secondary: #37393f;
-  --text-muted: #62656e;
+  --text-primary: #06182f;
+  --text-secondary: #324a68;
+  --text-muted: #5d7491;
 
-  --accent-primary: #2563eb;
-  --accent-primary-hover: #1d4ed8;
-  --accent-secondary: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.1);
-  --accent-violet-soft: rgba(37, 99, 235, 0.1);
+  --accent-primary: #078ce5;
+  --accent-primary-hover: #0573be;
+  --accent-teal: #009c84;
+  --accent-secondary: #009c84;
+  --accent-soft: rgba(7, 140, 229, 0.1);
+  --accent-teal-soft: rgba(0, 156, 132, 0.1);
+  --accent-violet-soft: rgba(0, 156, 132, 0.1);
 
-  --border-subtle: rgba(10, 10, 11, 0.12);
-  --border-strong: rgba(10, 10, 11, 0.28);
-  --shadow-card: none;
-}
-
-/* ==========================================================================
-   Alternating Architectural Bands (Editorial Contrast Rhythm)
-   ========================================================================== */
-
-.band-obsidian {
-  --bg-canvas: #0a0a0b;
-  --bg-surface: #121316;
-  --bg-elevated: #191b20;
-  --text-primary: #f4f4f2;
-  --text-secondary: #b8b9be;
-  --text-muted: #84868e;
-  --accent-primary: #3b82f6;
-  --accent-soft: rgba(59, 130, 246, 0.14);
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.24);
-  background-color: #0a0a0b;
-  color: #f4f4f2;
-}
-
-.band-bone {
-  --bg-canvas: #efede8;
-  --bg-surface: #f7f6f2;
-  --bg-elevated: #e5e2db;
-  --text-primary: #0a0a0b;
-  --text-secondary: #37393f;
-  --text-muted: #62656e;
-  --accent-primary: #2563eb;
-  --accent-soft: rgba(37, 99, 235, 0.1);
-  --border-subtle: rgba(10, 10, 11, 0.12);
-  --border-strong: rgba(10, 10, 11, 0.28);
-  background-color: #efede8;
-  color: #0a0a0b;
-}
-
-/* When user explicitly toggles Light Mode, keep hero/dark bands airy & cohesive */
-:root.light .band-hero-adaptive {
-  --bg-canvas: #efede8;
-  --bg-surface: #f7f6f2;
-  --bg-elevated: #e5e2db;
-  --text-primary: #0a0a0b;
-  --text-secondary: #37393f;
-  --text-muted: #62656e;
-  --accent-primary: #2563eb;
-  --border-subtle: rgba(10, 10, 11, 0.12);
-  --border-strong: rgba(10, 10, 11, 0.28);
-  background-color: #efede8;
-  color: #0a0a0b;
+  --border-subtle: rgba(6, 24, 47, 0.1);
+  --border-strong: rgba(6, 24, 47, 0.2);
+  --shadow-card: 0 18px 40px -22px rgba(6, 24, 47, 0.14);
+  --shadow-elevated: 0 26px 56px -20px rgba(6, 24, 47, 0.18);
 }
 
 /* ==========================================================================
@@ -144,11 +106,12 @@ body {
   overflow-x: hidden;
   overflow-y: auto !important;
   position: relative;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 ::selection {
-  background: #2563eb;
-  color: #ffffff;
+  background: rgba(7, 140, 229, 0.25);
+  color: var(--text-primary);
 }
 
 .scrollbar-hide::-webkit-scrollbar {
@@ -159,160 +122,84 @@ body {
 }
 
 /* ==========================================================================
-   Architectural Surfaces & Hairline Precision
+   Semantic Surfaces & Typography
    ========================================================================== */
 
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .surface-card-hover:hover {
   border-color: var(--border-strong);
 }
 
-.tech-tag {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
+.brand-gradient-text {
+  background-image: linear-gradient(120deg, #078ce5 0%, #00b69b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  background-color: var(--accent-primary);
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.display-headline {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 0.94;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent-primary);
 }
 
 /* ==========================================================================
-   Signature Corner-Bracket Industrial CTA Buttons
+   Buttons
    ========================================================================== */
 
-.bracket-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem;
-  padding: 0.45rem 0.45rem 0.45rem 1.15rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  background-color: var(--accent-primary);
-  color: #ffffff;
-  border: 1px solid var(--accent-primary);
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.bracket-btn:hover {
-  background-color: var(--accent-primary-hover);
-  border-color: var(--accent-primary-hover);
-}
-
-.bracket-btn-outline {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem;
-  padding: 0.45rem 0.45rem 0.45rem 1.15rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  background-color: transparent;
-  color: var(--text-primary);
-  border: 1px solid var(--border-strong);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.bracket-btn-outline:hover {
-  border-color: var(--accent-primary);
-  background-color: var(--accent-soft);
-}
-
 .btn-primary {
-  background-color: var(--accent-primary);
+  background: linear-gradient(135deg, #078ce5 0%, #00b69b 100%);
   color: #ffffff;
-  border: 1px solid var(--accent-primary);
-  transition: background-color 0.2s ease, opacity 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 26px -10px rgba(7, 140, 229, 0.55);
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .btn-primary:hover {
-  background-color: var(--accent-primary-hover);
+  filter: brightness(1.05);
+  box-shadow: 0 14px 30px -10px rgba(7, 140, 229, 0.7);
 }
 
 .btn-secondary {
-  background-color: transparent;
+  background-color: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .btn-secondary:hover {
+  background-color: var(--bg-elevated);
   border-color: var(--accent-primary);
-  background-color: var(--accent-soft);
 }
 
 /* ==========================================================================
-   Navbar & Progress
+   Navbar & Scroll Progress
    ========================================================================== */
 
 .navbar-scrolled {
   background: var(--bg-nav);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .scroll-progress {
   transform-origin: 0% 50%;
-  background-color: var(--accent-primary);
+  background: linear-gradient(90deg, #078ce5, #00b69b);
 }
 
 /* ==========================================================================
-   Isometric Layered Service Stack (Pure CSS 3D)
-   ========================================================================== */
-
-.iso-stage {
-  perspective: 1100px;
-}
-
-.iso-slab {
-  transform-style: preserve-3d;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.3s ease,
-    border-color 0.3s ease;
-}
-
-/* ==========================================================================
-   Focus Accessibility & Reduced Motion
+   Accessibility & Reduced Motion
    ========================================================================== */
 
 input:focus-visible,
