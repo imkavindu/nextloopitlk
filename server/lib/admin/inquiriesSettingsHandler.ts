@@ -1,10 +1,10 @@
 import { and, count, desc, eq, ilike, or, asc } from 'drizzle-orm';
 import { z } from 'zod';
-import type { AppDatabase } from '../../db';
-import { contactInquiries, websiteSettings } from '../../db/schema';
-import type { StaffUser } from '../auth';
-import type { HandlerResponse } from '../contactHandler';
-import { hasPermission, writeAuditLog, type Permission } from '../rbac';
+import type { AppDatabase } from '../../db/index.js';
+import { contactInquiries, websiteSettings } from '../../db/schema.js';
+import type { StaffUser } from '../auth.js';
+import type { HandlerResponse } from '../contactHandler.js';
+import { hasPermission, writeAuditLog, type Permission } from '../rbac.js';
 
 const INQUIRY_STATUSES = ['new', 'reviewed', 'replied', 'archived'] as const;
 

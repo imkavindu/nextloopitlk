@@ -1,6 +1,6 @@
 import { and, count, desc, eq, ilike, inArray, or, asc } from 'drizzle-orm';
 import { z } from 'zod';
-import type { AppDatabase } from '../../db';
+import type { AppDatabase } from '../../db/index.js';
 import {
   blogCategories,
   blogPosts,
@@ -8,12 +8,12 @@ import {
   blogTags,
   postRevisions,
   users,
-} from '../../db/schema';
-import type { StaffUser } from '../auth';
-import type { HandlerResponse } from '../contactHandler';
-import { hasPermission, writeAuditLog, type Permission } from '../rbac';
-import { publishDueScheduledPosts } from '../scheduler';
-import { isSafeUrl, sanitizeEditorialHtml, slugify } from '../sanitize';
+} from '../../db/schema.js';
+import type { StaffUser } from '../auth.js';
+import type { HandlerResponse } from '../contactHandler.js';
+import { hasPermission, writeAuditLog, type Permission } from '../rbac.js';
+import { publishDueScheduledPosts } from '../scheduler.js';
+import { isSafeUrl, sanitizeEditorialHtml, slugify } from '../sanitize.js';
 
 const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as const;
 

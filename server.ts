@@ -2,13 +2,13 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import dotenv from 'dotenv';
-import { handleContactSubmission } from './server/lib/contactHandler';
-import { handleChatRequest } from './server/lib/chatHandler';
-import { handleAuthHttp } from './server/lib/authHttp';
-import { handleAdminRequest } from './server/lib/adminRouter';
-import { handleMediaMultipartUpload } from './server/lib/admin/mediaHandler';
-import { handlePublicRequest } from './server/lib/publicRouter';
-import { getClientIp } from './server/lib/security';
+import { handleContactSubmission } from './server/lib/contactHandler.js';
+import { handleChatRequest } from './server/lib/chatHandler.js';
+import { handleAuthHttp } from './server/lib/authHttp.js';
+import { handleAdminRequest } from './server/lib/adminRouter.js';
+import { handleMediaMultipartUpload } from './server/lib/admin/mediaHandler.js';
+import { handlePublicRequest } from './server/lib/publicRouter.js';
+import { getClientIp } from './server/lib/security.js';
 
 dotenv.config();
 

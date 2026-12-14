@@ -1,17 +1,17 @@
 import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 import { z } from 'zod';
-import type { AppDatabase } from '../../db';
-import { blogPosts, newsImports, newsSources, postRevisions, users } from '../../db/schema';
-import type { HandlerResponse } from '../contactHandler';
-import { hasPermission, writeAuditLog, type Permission } from '../rbac';
+import type { AppDatabase } from '../../db/index.js';
+import { blogPosts, newsImports, newsSources, postRevisions, users } from '../../db/schema.js';
+import type { HandlerResponse } from '../contactHandler.js';
+import { hasPermission, writeAuditLog, type Permission } from '../rbac.js';
 import {
   assertSafeFeedUrl,
   canonicalizeNewsUrl,
   computeNewsContentHash,
   FeedValidationError,
   fetchAndParseFeed,
-} from '../rssParser';
-import { sanitizeEditorialHtml, slugify } from '../sanitize';
+} from '../rssParser.js';
+import { sanitizeEditorialHtml, slugify } from '../sanitize.js';
 
 export interface NewsRouteContext {
   db: AppDatabase;

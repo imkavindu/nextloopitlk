@@ -1,14 +1,14 @@
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { getDb, isDatabaseConfigured } from '../db';
-import { contactInquiries } from '../db/schema';
+import { getDb, isDatabaseConfigured } from '../db/index.js';
+import { contactInquiries } from '../db/schema.js';
 import {
   checkRateLimit,
   escapeHtml,
   isValidEmail,
   normalizeText,
   sanitizeHeader,
-} from './security';
+} from './security.js';
 
 export interface ContactPayload {
   name?: unknown;

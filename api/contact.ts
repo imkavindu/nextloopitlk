@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handleContactSubmission } from '../server/lib/contactHandler';
-import { getClientIp } from '../server/lib/security';
+import { handleContactSubmission } from '../server/lib/contactHandler.js';
+import { getClientIp } from '../server/lib/security.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {

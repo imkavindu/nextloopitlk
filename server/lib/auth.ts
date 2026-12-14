@@ -3,9 +3,9 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { fromNodeHeaders } from 'better-auth/node';
 import { eq } from 'drizzle-orm';
 import type { IncomingHttpHeaders } from 'node:http';
-import { DatabaseUnavailableError, getDb, isDatabaseConfigured } from '../db';
-import { accounts, sessions, users, verifications } from '../db/schema';
-import { getPermissionsForRole, type Permission } from './rbac';
+import { DatabaseUnavailableError, getDb, isDatabaseConfigured } from '../db/index.js';
+import { accounts, sessions, users, verifications } from '../db/schema.js';
+import { getPermissionsForRole, type Permission } from './rbac.js';
 
 function resolveBaseUrl(): string {
   if (process.env.BETTER_AUTH_URL?.trim()) {

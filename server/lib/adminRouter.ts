@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { and, count, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
-import { DatabaseUnavailableError, getDb } from '../db';
+import { DatabaseUnavailableError, getDb } from '../db/index.js';
 import {
   accounts,
   auditLogs,
@@ -14,22 +14,22 @@ import {
   projects,
   sessions,
   users,
-} from '../db/schema';
-import { getAuthenticatedStaff, verifyTrustedOrigin } from './auth';
-import type { HandlerResponse } from './contactHandler';
+} from '../db/schema.js';
+import { getAuthenticatedStaff, verifyTrustedOrigin } from './auth.js';
+import type { HandlerResponse } from './contactHandler.js';
 import {
   hasPermission,
   isStaffRole,
   STAFF_ROLES,
   writeAuditLog,
   type Permission,
-} from './rbac';
-import { handlePostsRoutes } from './admin/postsHandler';
-import { handleProjectsRoutes } from './admin/projectsHandler';
-import { handleInquiriesAndSettingsRoutes } from './admin/inquiriesSettingsHandler';
-import { handleMediaRoutes } from './admin/mediaHandler';
-import { handleNewsRoutes } from './admin/newsHandler';
-import { publishDueScheduledPosts } from './scheduler';
+} from './rbac.js';
+import { handlePostsRoutes } from './admin/postsHandler.js';
+import { handleProjectsRoutes } from './admin/projectsHandler.js';
+import { handleInquiriesAndSettingsRoutes } from './admin/inquiriesSettingsHandler.js';
+import { handleMediaRoutes } from './admin/mediaHandler.js';
+import { handleNewsRoutes } from './admin/newsHandler.js';
+import { publishDueScheduledPosts } from './scheduler.js';
 
 export interface AdminRequestInput {
   method: string;

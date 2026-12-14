@@ -1,11 +1,11 @@
 import { and, asc, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { z } from 'zod';
-import type { AppDatabase } from '../../db';
-import { projectImages, projects } from '../../db/schema';
-import type { StaffUser } from '../auth';
-import type { HandlerResponse } from '../contactHandler';
-import { hasPermission, writeAuditLog, type Permission } from '../rbac';
-import { isSafeUrl, slugify } from '../sanitize';
+import type { AppDatabase } from '../../db/index.js';
+import { projectImages, projects } from '../../db/schema.js';
+import type { StaffUser } from '../auth.js';
+import type { HandlerResponse } from '../contactHandler.js';
+import { hasPermission, writeAuditLog, type Permission } from '../rbac.js';
+import { isSafeUrl, slugify } from '../sanitize.js';
 
 const PUB_STATUSES = ['draft', 'published', 'archived'] as const;
 const DEV_STATUSES = ['live', 'in_development', 'upcoming', 'completed'] as const;

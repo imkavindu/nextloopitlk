@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
-import { checkRateLimit, normalizeText } from './security';
-import type { HandlerResponse } from './contactHandler';
+import { checkRateLimit, normalizeText } from './security.js';
+import type { HandlerResponse } from './contactHandler.js';
 
 interface IncomingMessage {
   role?: unknown;

@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import { and, asc, count, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
-import { DatabaseUnavailableError, getDb } from '../db';
+import { DatabaseUnavailableError, getDb } from '../db/index.js';
 import {
   blogCategories,
   blogPosts,
@@ -9,10 +9,10 @@ import {
   projectImages,
   projects,
   users,
-} from '../db/schema';
-import { getAuthenticatedStaff } from './auth';
-import { hasPermission } from './rbac';
-import { publishDueScheduledPosts } from './scheduler';
+} from '../db/schema.js';
+import { getAuthenticatedStaff } from './auth.js';
+import { hasPermission } from './rbac.js';
+import { publishDueScheduledPosts } from './scheduler.js';
 
 export interface PublicRequestInput {
   method: string;

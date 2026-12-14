@@ -1,7 +1,7 @@
 import { and, eq, lte } from 'drizzle-orm';
-import type { AppDatabase } from '../db';
-import { blogPosts } from '../db/schema';
-import { writeAuditLog } from './rbac';
+import type { AppDatabase } from '../db/index.js';
+import { blogPosts } from '../db/schema.js';
+import { writeAuditLog } from './rbac.js';
 
 /**
  * Transitions scheduled blog posts whose `scheduledFor` timestamp has elapsed
