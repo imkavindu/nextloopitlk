@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
-import { scrollTo } from '../lib/lenis';
+import { isTouchCoarseDevice, prefersReducedMotion } from '../lib/motionPrefs';
 
 export const ScrollToTopButton = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -17,7 +17,13 @@ export const ScrollToTopButton = () => {
   return (
     <button
       type="button"
-      onClick={() => scrollTo(0)}
+      onClick={() => {
+        if (isTouchCoarseDevice() || prefersReducedMotion()) {
+          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          return;
+        }
+        void import('../lib/lenis').then(({ scrollTo }) => scrollTo(0));
+      }}
       aria-label="Scroll back to top"
       className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-[70] w-11 h-11 rounded-full surface-card border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all duration-200"
     >

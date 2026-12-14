@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
-import { gsap } from '../lib/gsap';
 import { useTheme } from '../context/ThemeContext';
 import { useMagnetic } from '../hooks/useInteractions';
 import { NextLoopLogo } from './NextLoopLogo';
@@ -56,24 +55,32 @@ export const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    if (!progressRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        progressRef.current,
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: document.documentElement,
-            start: 'top top',
-            end: 'bottom bottom',
-            scrub: 0.25,
-          },
-        }
-      );
-    });
-    return () => ctx.revert();
+    const bar = progressRef.current;
+    if (!bar) return;
+
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const doc = document.documentElement;
+      const maxScroll = doc.scrollHeight - window.innerHeight;
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      bar.style.transform = `scaleX(${ratio})`;
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateProgress);
+      }
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, [location.pathname]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>

@@ -5,8 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
-import { ScrollTrigger } from './lib/gsap';
-import { getLenis, isTouchCoarseDevice } from './lib/lenis';
+import { isTouchCoarseDevice } from './lib/motionPrefs';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 
 const CustomCursor = lazy(() =>
@@ -102,18 +101,27 @@ const RouteScrollReset = () => {
       const target = document.querySelector(hash);
       if (target) {
         target.scrollIntoView({ behavior: 'auto' });
-        ScrollTrigger.refresh();
+        if (!isTouchCoarseDevice()) {
+          void import('./lib/gsap').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
+        }
         return;
       }
     }
 
-    const lenis = getLenis();
-    if (lenis) {
-      lenis.scrollTo(0, { immediate: true });
-    } else {
+    if (isTouchCoarseDevice()) {
       window.scrollTo(0, 0);
+      return;
     }
-    ScrollTrigger.refresh();
+
+    void import('./lib/lenis').then(({ getLenis }) => {
+      const lenis = getLenis();
+      if (lenis) {
+        lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
+    });
+    void import('./lib/gsap').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
   }, [pathname, hash]);
 
   return null;
@@ -202,12 +210,33 @@ const AppShell = () => {
         </main>
 
         <Footer />
-        <Suspense fallback={null}>
-          <ScrollToTopButton />
-          <Chatbot />
-        </Suspense>
+        <DelayedUtilities />
       </div>
     </>
+  );
+};
+
+const DelayedUtilities = () => {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const activate = () => setReady(true);
+    const t = window.setTimeout(activate, 3200);
+    window.addEventListener('pointerdown', activate, { passive: true, once: true });
+    window.addEventListener('scroll', activate, { passive: true, once: true });
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('pointerdown', activate);
+      window.removeEventListener('scroll', activate);
+    };
+  }, []);
+
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <ScrollToTopButton />
+      <Chatbot />
+    </Suspense>
   );
 };
 
