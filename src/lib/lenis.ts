@@ -14,9 +14,17 @@ export const getLenis = () => lenis;
  *
  * Returns a teardown function. Safe under StrictMode double-mounting.
  */
+export function isTouchCoarseDevice(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return (
+    window.matchMedia('(hover: none) and (pointer: coarse)').matches &&
+    !window.matchMedia('(any-pointer: fine)').matches
+  );
+}
+
 export function initSmoothScroll() {
-  // Users who prefer reduced motion get plain native scrolling.
-  if (prefersReducedMotion()) return () => {};
+  // Users who prefer reduced motion or touch-only mobile get native momentum scrolling.
+  if (prefersReducedMotion() || isTouchCoarseDevice()) return () => {};
 
   // Guard against a second init leaving an orphaned instance behind.
   if (lenis) return () => {};

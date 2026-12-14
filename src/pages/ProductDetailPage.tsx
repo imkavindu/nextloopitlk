@@ -59,6 +59,30 @@ export const ProductDetailPage = () => {
           description={upcomingStatic.description}
           path={`/products/${upcomingStatic.slug}`}
           image={upcomingStatic.image}
+          jsonLd={[
+            {
+              '@context': 'https://schema.org',
+              '@type': 'SoftwareApplication',
+              name: upcomingStatic.name,
+              applicationCategory: upcomingStatic.category,
+              operatingSystem: 'Web',
+              description: upcomingStatic.description,
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.nextloopit.com/' },
+                { '@type': 'ListItem', position: 2, name: 'Products', item: 'https://www.nextloopit.com/products' },
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: upcomingStatic.name,
+                  item: `https://www.nextloopit.com/products/${upcomingStatic.slug}`,
+                },
+              ],
+            },
+          ]}
         />
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
@@ -187,6 +211,36 @@ export const ProductDetailPage = () => {
         path={`/products/${dbProject.slug}`}
         image={dbProject.ogImageUrl || dbProject.coverImageUrl}
         noIndex={isPreview}
+        jsonLd={
+          isPreview
+            ? null
+            : [
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'SoftwareApplication',
+                  name: dbProject.name,
+                  applicationCategory: dbProject.category,
+                  operatingSystem: 'Web',
+                  description: dbProject.metaDescription || dbProject.shortDescription,
+                  url: `https://www.nextloopit.com/products/${dbProject.slug}`,
+                  publisher: { '@type': 'Organization', name: 'NextLoop IT (Pvt) Ltd' },
+                },
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'BreadcrumbList',
+                  itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.nextloopit.com/' },
+                    { '@type': 'ListItem', position: 2, name: 'Products', item: 'https://www.nextloopit.com/products' },
+                    {
+                      '@type': 'ListItem',
+                      position: 3,
+                      name: dbProject.name,
+                      item: `https://www.nextloopit.com/products/${dbProject.slug}`,
+                    },
+                  ],
+                },
+              ]
+        }
       />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">

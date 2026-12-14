@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { SEOHead } from '../components/SEOHead';
 import { ArticleDetailLayout } from '../components/insights/InsightsUI';
 import { optimizeCloudinaryUrl } from '../lib/cloudinaryUrl';
@@ -47,28 +47,71 @@ export const InsightDetailPage = () => {
     };
   }, [slug, wantPreview]);
 
+  if (!loading && post && slug && post.slug !== slug && !wantPreview) {
+    return <Navigate to={`/insights/${post.slug}`} replace />;
+  }
+
+  const canonicalUrl = post
+    ? post.canonicalUrl || `https://www.nextloopit.com/insights/${post.slug}`
+    : null;
+  const shouldNoIndex = Boolean(isPreview || !post || post.noIndex);
+
   const jsonLd =
-    post && !isPreview
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          headline: post.seoTitle || post.title,
-          description: post.metaDescription || post.excerpt,
-          datePublished: post.publishedAt,
-          dateModified: post.updatedAt,
-          author: {
-            '@type': 'Person',
-            name: post.authorName,
+    post && !shouldNoIndex
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            headline: post.seoTitle || post.title,
+            description: post.metaDescription || post.excerpt,
+            datePublished: post.publishedAt,
+            dateModified: post.updatedAt,
+            mainEntityOfPage: {
+              '@type': 'WebPage',
+              '@id': canonicalUrl,
+            },
+            author: {
+              '@type': 'Person',
+              name: post.authorName,
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'NextLoop IT (Pvt) Ltd',
+              url: 'https://www.nextloopit.com/',
+              logo: {
+                '@type': 'ImageObject',
+                url: 'https://www.nextloopit.com/favicon.svg',
+              },
+            },
+            ...(post.ogImageUrl || post.featuredImageUrl
+              ? { image: optimizeCloudinaryUrl(post.ogImageUrl || post.featuredImageUrl, 'og') }
+              : {}),
           },
-          publisher: {
-            '@type': 'Organization',
-            name: 'NextLoop IT (Pvt) Ltd',
-            url: 'https://www.nextloopit.com/',
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Home',
+                item: 'https://www.nextloopit.com/',
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'NextLoop Insights',
+                item: 'https://www.nextloopit.com/insights',
+              },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: post.title,
+                item: `https://www.nextloopit.com/insights/${post.slug}`,
+              },
+            ],
           },
-          ...(post.ogImageUrl || post.featuredImageUrl
-            ? { image: optimizeCloudinaryUrl(post.ogImageUrl || post.featuredImageUrl, 'og') }
-            : {}),
-        }
+        ]
       : null;
 
   return (
@@ -80,11 +123,14 @@ export const InsightDetailPage = () => {
             ? post.metaDescription || post.excerpt
             : 'Engineering insights and technology briefings from NextLoop IT (Pvt) Ltd.'
         }
-        path={`/insights/${slug || ''}`}
+        path={`/insights/${post?.slug || slug || ''}`}
+        canonicalUrl={canonicalUrl}
         type="article"
+        ogTitle={post?.ogTitle || post?.seoTitle || post?.title}
+        ogDescription={post?.ogDescription || post?.metaDescription || post?.excerpt}
         image={optimizeCloudinaryUrl(post?.ogImageUrl || post?.featuredImageUrl, 'og') || null}
         jsonLd={jsonLd}
-        noIndex={isPreview || !post}
+        noIndex={shouldNoIndex}
       />
       <ArticleDetailLayout
         article={post}

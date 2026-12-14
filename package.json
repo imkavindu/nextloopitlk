@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build",
+    "build": "vite build && node -e \"const fs=require('node:fs');if(fs.existsSync('dist/index.html')){const html=fs.readFileSync('dist/index.html','utf8');fs.mkdirSync('server/generated',{recursive:true});fs.writeFileSync('server/generated/appTemplate.ts','export const COMPILED_APP_HTML: string | null = '+JSON.stringify(html)+';\\n');fs.renameSync('dist/index.html','dist/app.html');}\"",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit",
+    "lint": "node -e \"const fs=require('node:fs');if(!fs.existsSync('server/generated/appTemplate.ts')){fs.mkdirSync('server/generated',{recursive:true});fs.writeFileSync('server/generated/appTemplate.ts','export const COMPILED_APP_HTML: string | null = null;\\n');}\" && tsc --noEmit",
     "start": "tsx server.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

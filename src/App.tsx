@@ -1,16 +1,22 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
-import { CustomCursor } from './components/CustomCursor';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { Chatbot } from './components/Chatbot';
-import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
-import { ScrollTrigger } from './lib/gsap';
-import { getLenis } from './lib/lenis';
+import { isTouchCoarseDevice } from './lib/motionPrefs';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
+
+const CustomCursor = lazy(() =>
+  import('./components/CustomCursor').then((m) => ({ default: m.CustomCursor }))
+);
+const Chatbot = lazy(() =>
+  import('./components/Chatbot').then((m) => ({ default: m.Chatbot }))
+);
+const ScrollToTopButton = lazy(() =>
+  import('./components/ScrollToTopButton').then((m) => ({ default: m.ScrollToTopButton }))
+);
 
 // Route-level code splitting keeps the initial homepage bundle lean.
 const CompanyPage = lazy(() =>
@@ -95,18 +101,27 @@ const RouteScrollReset = () => {
       const target = document.querySelector(hash);
       if (target) {
         target.scrollIntoView({ behavior: 'auto' });
-        ScrollTrigger.refresh();
+        if (!isTouchCoarseDevice()) {
+          void import('./lib/gsap').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
+        }
         return;
       }
     }
 
-    const lenis = getLenis();
-    if (lenis) {
-      lenis.scrollTo(0, { immediate: true });
-    } else {
+    if (isTouchCoarseDevice()) {
       window.scrollTo(0, 0);
+      return;
     }
-    ScrollTrigger.refresh();
+
+    void import('./lib/lenis').then(({ getLenis }) => {
+      const lenis = getLenis();
+      if (lenis) {
+        lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
+    });
+    void import('./lib/gsap').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
   }, [pathname, hash]);
 
   return null;
@@ -195,19 +210,53 @@ const AppShell = () => {
         </main>
 
         <Footer />
-        <ScrollToTopButton />
-        <Chatbot />
+        <DelayedUtilities />
       </div>
     </>
   );
 };
 
+const DelayedUtilities = () => {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const activate = () => setReady(true);
+    const t = window.setTimeout(activate, 3200);
+    window.addEventListener('pointerdown', activate, { passive: true, once: true });
+    window.addEventListener('scroll', activate, { passive: true, once: true });
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('pointerdown', activate);
+      window.removeEventListener('scroll', activate);
+    };
+  }, []);
+
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <ScrollToTopButton />
+      <Chatbot />
+    </Suspense>
+  );
+};
+
 export default function App() {
   useSmoothScroll();
+  const [enableDesktopCursor, setEnableDesktopCursor] = useState(false);
+
+  useEffect(() => {
+    if (!isTouchCoarseDevice()) {
+      setEnableDesktopCursor(true);
+    }
+  }, []);
 
   return (
     <ThemeProvider>
-      <CustomCursor />
+      {enableDesktopCursor && (
+        <Suspense fallback={null}>
+          <CustomCursor />
+        </Suspense>
+      )}
       <Router>
         <RouteScrollReset />
         <AppShell />

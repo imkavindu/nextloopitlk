@@ -1,8 +1,8 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { useGsapContext } from '../../hooks/useGsap';
 import { useMagnetic } from '../../hooks/useInteractions';
-import { gsap, EASE, prefersReducedMotion } from '../../lib/gsap';
+import { isTouchCoarseDevice, prefersReducedMotion } from '../../lib/motionPrefs';
 import { COMPANY_INFO } from '../../data/corporate';
 import { InteractiveSurface } from '../InteractiveSurface';
 
@@ -16,51 +16,65 @@ import { InteractiveSurface } from '../InteractiveSurface';
 export const ConceptCHero = () => {
   const startCtaRef = useMagnetic<HTMLAnchorElement>(0.22);
 
-  const scope = useGsapContext<HTMLElement>((_ctx, el) => {
-    if (prefersReducedMotion()) return;
+  const scope = useRef<HTMLElement>(null);
 
-    gsap.from(el.querySelectorAll('[data-c-enter]'), {
-      y: 20,
-      opacity: 0,
-      duration: 0.85,
-      stagger: 0.08,
-      ease: EASE.expo,
-      clearProps: 'transform,opacity',
+  useEffect(() => {
+    const el = scope.current;
+    if (!el || prefersReducedMotion() || isTouchCoarseDevice()) return;
+
+    let cancelled = false;
+    let revert: (() => void) | undefined;
+
+    const rafId = window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        if (cancelled) return;
+        void import('../../lib/gsap').then(({ gsap }) => {
+          if (cancelled || !scope.current) return;
+          const ctx = gsap.context(() => {
+            const loopPath = el.querySelector<SVGPathElement>('[data-c-loop-path]');
+            const svgGroup = el.querySelector('[data-c-svg-group]');
+
+            if (loopPath) {
+              const len = loopPath.getTotalLength();
+              gsap.set(loopPath, { strokeDasharray: len, strokeDashoffset: len * 0.22 });
+              gsap.to(loopPath, {
+                strokeDashoffset: 0,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: el,
+                  start: 'top top',
+                  end: 'bottom top',
+                  scrub: 0.7,
+                },
+              });
+            }
+
+            if (svgGroup) {
+              gsap.to(svgGroup, {
+                rotation: 16,
+                scale: 0.95,
+                transformOrigin: '50% 50%',
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: el,
+                  start: 'top top',
+                  end: 'bottom top',
+                  scrub: 0.7,
+                },
+              });
+            }
+          }, scope);
+          revert = () => ctx.revert();
+        });
+      }, 150);
     });
 
-    const loopPath = el.querySelector<SVGPathElement>('[data-c-loop-path]');
-    const svgGroup = el.querySelector('[data-c-svg-group]');
-
-    if (loopPath) {
-      const len = loopPath.getTotalLength();
-      gsap.set(loopPath, { strokeDasharray: len, strokeDashoffset: len * 0.22 });
-      gsap.to(loopPath, {
-        strokeDashoffset: 0,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.7,
-        },
-      });
-    }
-
-    if (svgGroup) {
-      gsap.to(svgGroup, {
-        rotation: 16,
-        scale: 0.95,
-        transformOrigin: '50% 50%',
-        ease: 'none',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.7,
-        },
-      });
-    }
-  });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      revert?.();
+    };
+  }, []);
 
   return (
     <section
@@ -68,7 +82,6 @@ export const ConceptCHero = () => {
       className="relative bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-32 pb-20 sm:pt-40 sm:pb-24 lg:pt-44 lg:pb-28 max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12"
     >
       <h1
-        data-c-enter
         className="font-editorial font-semibold text-[2.45rem] sm:text-[4rem] lg:text-[5.25rem] leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)] max-w-5xl"
       >
         Quietly engineered software for ambitious teams.
@@ -76,7 +89,7 @@ export const ConceptCHero = () => {
 
       <div className="border-t border-[var(--border-subtle)] mt-12 sm:mt-16 pt-12 sm:pt-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left Narrative & Actions */}
-        <div data-c-enter className="lg:col-span-5 space-y-8">
+        <div data-c-sub className="lg:col-span-5 space-y-8">
           <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-md">
             We design and build custom software, digital platforms, and AI-powered systems with
             structural precision and long-term reliability.
@@ -108,7 +121,7 @@ export const ConceptCHero = () => {
         </div>
 
         {/* Right Bespoke Continuity Loop Architectural Line Drawing */}
-        <div data-c-enter className="lg:col-span-7">
+        <div data-c-sub className="lg:col-span-7">
           <InteractiveSurface
             tilt={1.6}
             scale={1.004}

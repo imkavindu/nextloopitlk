@@ -1,49 +1,66 @@
 import { useEffect } from 'react';
-import { initSmoothScroll, getLenis } from '../lib/lenis';
-import { ScrollTrigger } from '../lib/gsap';
+import { isTouchCoarseDevice, prefersReducedMotion } from '../lib/motionPrefs';
 
 /**
- * Mounts Lenis once for the whole app and tears it down when the tree unmounts.
- * Debounces ResizeObserver updates so form/accordion/chat state changes do not
- * trigger synchronous layout thrashing.
+ * Defers Lenis & ScrollTrigger initialization until after initial paint so
+ * `vendor-motion` never blocks first/largest contentful paint on mobile or
+ * desktop. Touch-only devices keep native momentum scrolling cleanly.
  */
 export function useSmoothScroll() {
   useEffect(() => {
-    const destroy = initSmoothScroll();
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
 
-    const refresh = () => {
-      getLenis()?.resize();
-      ScrollTrigger.refresh();
+    const start = () => {
+      if (cancelled) return;
+      if (isTouchCoarseDevice() || prefersReducedMotion()) return;
+
+      void Promise.all([import('../lib/lenis'), import('../lib/gsap')]).then(
+        ([lenisMod, gsapMod]) => {
+          if (cancelled) return;
+          const destroy = lenisMod.initSmoothScroll();
+          const refresh = () => {
+            lenisMod.getLenis()?.resize();
+            gsapMod.ScrollTrigger.refresh();
+          };
+
+          let debounceTimer: number | undefined;
+          const scheduleRefresh = () => {
+            window.clearTimeout(debounceTimer);
+            debounceTimer = window.setTimeout(refresh, 180);
+          };
+
+          const t1 = window.setTimeout(refresh, 350);
+          window.addEventListener('load', scheduleRefresh);
+          window.addEventListener('resize', scheduleRefresh);
+          void document.fonts?.ready.then(scheduleRefresh);
+
+          let resizeObserver: ResizeObserver | null = null;
+          if (typeof ResizeObserver !== 'undefined') {
+            resizeObserver = new ResizeObserver(scheduleRefresh);
+            resizeObserver.observe(document.body);
+          }
+
+          cleanup = () => {
+            window.clearTimeout(t1);
+            window.clearTimeout(debounceTimer);
+            window.removeEventListener('load', scheduleRefresh);
+            window.removeEventListener('resize', scheduleRefresh);
+            resizeObserver?.disconnect();
+            destroy();
+          };
+        }
+      );
     };
 
-    let debounceTimer: number | undefined;
-    const scheduleRefresh = () => {
-      window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(refresh, 160);
-    };
-
-    const t1 = window.setTimeout(refresh, 300);
-    const t2 = window.setTimeout(refresh, 1000);
-
-    window.addEventListener('load', scheduleRefresh);
-    void document.fonts?.ready.then(scheduleRefresh);
-
-    let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(scheduleRefresh);
-      resizeObserver.observe(document.body);
-    }
-
-    window.addEventListener('resize', scheduleRefresh);
+    const rafId = window.requestAnimationFrame(() => {
+      window.setTimeout(start, 120);
+    });
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(debounceTimer);
-      window.removeEventListener('load', scheduleRefresh);
-      window.removeEventListener('resize', scheduleRefresh);
-      resizeObserver?.disconnect();
-      destroy();
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      cleanup?.();
     };
   }, []);
 }

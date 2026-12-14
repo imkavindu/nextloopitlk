@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { gsap, prefersReducedMotion } from '../lib/gsap';
+import { prefersReducedMotion } from '../lib/motionPrefs';
 import { isTouchOnlyDevice } from '../lib/pointer';
 
 export interface PointerSurfaceOptions {
@@ -29,7 +29,15 @@ export function usePointerSurface<T extends HTMLElement = HTMLDivElement>(
     let lastClientX = 0;
     let lastClientY = 0;
 
-    const ctx = gsap.context(() => {
+    let cancelled = false;
+    let revert: (() => void) | undefined;
+
+    const rafId = window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        if (cancelled) return;
+        void import('../lib/gsap').then(({ gsap }) => {
+          if (cancelled) return;
+          const ctx = gsap.context(() => {
       const setRotX =
         tilt > 0 ? gsap.quickTo(el, 'rotationX', { duration: 0.48, ease: 'power3.out' }) : null;
       const setRotY =
@@ -108,8 +116,16 @@ export function usePointerSurface<T extends HTMLElement = HTMLDivElement>(
         el.removeEventListener('pointerleave', onLeave);
       };
     }, el);
+          revert = () => ctx.revert();
+        });
+      }, 150);
+    });
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      revert?.();
+    };
   }, [tilt, scale]);
 
   return ref;
@@ -126,7 +142,14 @@ export function useMagnetic<T extends HTMLElement = HTMLAnchorElement>(strength 
     const el = ref.current;
     if (!el || prefersReducedMotion() || isTouchOnlyDevice()) return;
 
-    const ctx = gsap.context(() => {
+    let cancelled = false;
+    let revert: (() => void) | undefined;
+    const rafId = window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        if (cancelled) return;
+        void import('../lib/gsap').then(({ gsap }) => {
+          if (cancelled) return;
+          const ctx = gsap.context(() => {
       const xTo = gsap.quickTo(el, 'x', { duration: 0.45, ease: 'power3.out' });
       const yTo = gsap.quickTo(el, 'y', { duration: 0.45, ease: 'power3.out' });
 
@@ -155,8 +178,16 @@ export function useMagnetic<T extends HTMLElement = HTMLAnchorElement>(strength 
         el.removeEventListener('pointerleave', onLeave);
       };
     }, el);
+          revert = () => ctx.revert();
+        });
+      }, 150);
+    });
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      revert?.();
+    };
   }, [strength]);
 
   return ref;

@@ -15,6 +15,13 @@
       "when": 1797231332081,
       "tag": "0001_absent_epoch",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797243291086,
+      "tag": "0002_complete_thundra",
+      "breakpoints": true
     }
   ]
 }

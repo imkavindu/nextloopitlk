@@ -67,6 +67,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
   const [contentHtml, setContentHtml] = useState('<p></p>');
   const [contentJson, setContentJson] = useState<unknown>(null);
   const [featuredImageUrl, setFeaturedImageUrl] = useState('');
+  const [featuredImageAlt, setFeaturedImageAlt] = useState('');
   const [mediaPickerTarget, setMediaPickerTarget] = useState<'featured' | 'og' | null>(null);
   const [categoryId, setCategoryId] = useState('');
   const [tagsInput, setTagsInput] = useState('');
@@ -74,7 +75,17 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
   const [scheduledFor, setScheduledFor] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
+  const [canonicalUrl, setCanonicalUrl] = useState('');
+  const [focusKeyword, setFocusKeyword] = useState('');
+  const [ogTitle, setOgTitle] = useState('');
+  const [ogDescription, setOgDescription] = useState('');
   const [ogImageUrl, setOgImageUrl] = useState('');
+  const [noIndex, setNoIndex] = useState(false);
+  const [editingMetaInfo, setEditingMetaInfo] = useState<{
+    authorName?: string | null;
+    publishedAt?: string | null;
+    updatedAt?: string | null;
+  } | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
   const [changeNote, setChangeNote] = useState('');
   const [revisions, setRevisions] = useState<PostRevisionRecord[]>([]);
@@ -153,13 +164,20 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
     setContentHtml('<p></p>');
     setContentJson(null);
     setFeaturedImageUrl('');
+    setFeaturedImageAlt('');
     setCategoryId('');
     setTagsInput('');
     setStatus('draft');
     setScheduledFor('');
     setSeoTitle('');
     setMetaDescription('');
+    setCanonicalUrl('');
+    setFocusKeyword('');
+    setOgTitle('');
+    setOgDescription('');
     setOgImageUrl('');
+    setNoIndex(false);
+    setEditingMetaInfo(null);
     setSourceUrl('');
     setChangeNote('');
     setRevisions([]);
@@ -183,13 +201,24 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
       setContentHtml(post.contentHtml || '<p></p>');
       setContentJson(post.contentJson ?? null);
       setFeaturedImageUrl(post.featuredImageUrl || '');
+      setFeaturedImageAlt(post.featuredImageAlt || '');
       setCategoryId(post.categoryId || '');
       setTagsInput((post.tags || []).map((t) => t.name).join(', '));
       setStatus(post.status);
       setScheduledFor(post.scheduledFor ? post.scheduledFor.slice(0, 16) : '');
       setSeoTitle(post.seoTitle || '');
       setMetaDescription(post.metaDescription || '');
+      setCanonicalUrl(post.canonicalUrl || '');
+      setFocusKeyword(post.focusKeyword || '');
+      setOgTitle(post.ogTitle || '');
+      setOgDescription(post.ogDescription || '');
       setOgImageUrl(post.ogImageUrl || '');
+      setNoIndex(Boolean(post.noIndex));
+      setEditingMetaInfo({
+        authorName: post.authorName,
+        publishedAt: post.publishedAt,
+        updatedAt: post.updatedAt,
+      });
       setSourceUrl(post.sourceUrl || '');
       setChangeNote('');
       setRevisions(revList);
@@ -218,6 +247,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
         contentHtml,
         contentJson,
         featuredImageUrl: featuredImageUrl.trim() || null,
+        featuredImageAlt: featuredImageAlt.trim() || null,
         categoryId: categoryId || null,
         tags,
         status,
@@ -225,7 +255,12 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
           status === 'scheduled' && scheduledFor ? new Date(scheduledFor).toISOString() : null,
         seoTitle: seoTitle.trim() || null,
         metaDescription: metaDescription.trim() || null,
+        canonicalUrl: canonicalUrl.trim() || null,
+        focusKeyword: focusKeyword.trim() || null,
+        ogTitle: ogTitle.trim() || null,
+        ogDescription: ogDescription.trim() || null,
         ogImageUrl: ogImageUrl.trim() || null,
+        noIndex,
         sourceUrl: sourceUrl.trim() || null,
         changeNote: changeNote.trim() || undefined,
       };
@@ -693,63 +728,271 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
                       placeholder="https://res.cloudinary.com/..."
                       className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm"
                     />
+                    <input
+                      type="text"
+                      value={featuredImageAlt}
+                      onChange={(e) => setFeaturedImageAlt(e.target.value)}
+                      placeholder="Featured image alt text (accessibility & SEO)"
+                      aria-label="Featured image alt text"
+                      className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-xs"
+                    />
                   </div>
                 </div>
 
-                <div className="surface-card rounded-xl p-5 space-y-3">
-                  <h3 className="font-editorial font-semibold text-sm text-[var(--text-primary)]">
-                    SEO &amp; Attribution
-                  </h3>
-                  <input
-                    type="text"
-                    value={seoTitle}
-                    onChange={(e) => setSeoTitle(e.target.value)}
-                    placeholder="SEO Title override"
-                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
-                  <textarea
-                    rows={2}
-                    value={metaDescription}
-                    onChange={(e) => setMetaDescription(e.target.value)}
-                    placeholder="Meta description"
-                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                        Social Sharing OG Image
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setMediaPickerTarget('og')}
-                        className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
-                      >
-                        <ImageIcon className="w-3 h-3" /> Choose Media
-                      </button>
+                {(() => {
+                  const effectiveSlug = slug || toSlug(title) || 'article-slug';
+                  const effectiveSeoTitle = (seoTitle || title || 'Untitled Article').trim();
+                  const effectiveMetaDesc = (metaDescription || excerpt || '').trim();
+                  const effectiveOgTitle = (ogTitle || effectiveSeoTitle).trim();
+                  const effectiveOgDesc = (ogDescription || effectiveMetaDesc).trim();
+                  const effectiveOgImg = (ogImageUrl || featuredImageUrl || '').trim();
+                  const effectiveCanonical =
+                    canonicalUrl.trim() || `https://www.nextloopit.com/insights/${effectiveSlug}`;
+                  const plainBody = contentHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                  const wordCount = plainBody ? plainBody.split(' ').length : 0;
+                  const kw = focusKeyword.trim().toLowerCase();
+                  const hints: Array<{ ok: boolean; text: string }> = [
+                    {
+                      ok: effectiveSeoTitle.length >= 30 && effectiveSeoTitle.length <= 65,
+                      text: `SEO title length (${effectiveSeoTitle.length} chars; target 30–65)`,
+                    },
+                    {
+                      ok: effectiveMetaDesc.length >= 110 && effectiveMetaDesc.length <= 165,
+                      text: `Meta description (${effectiveMetaDesc.length} chars; target 110–165)`,
+                    },
+                    {
+                      ok: !featuredImageUrl || Boolean(featuredImageAlt.trim()),
+                      text: featuredImageUrl
+                        ? featuredImageAlt.trim()
+                          ? 'Featured image alt text provided'
+                          : 'Add descriptive featured image alt text'
+                        : 'Optional featured image',
+                    },
+                    {
+                      ok: wordCount >= 180,
+                      text: `Article length (${wordCount} words)`,
+                    },
+                  ];
+                  if (kw) {
+                    const kwInTitle = effectiveSeoTitle.toLowerCase().includes(kw);
+                    const kwInMeta = effectiveMetaDesc.toLowerCase().includes(kw);
+                    const kwInSlug = effectiveSlug.toLowerCase().includes(toSlug(kw) || kw);
+                    hints.push(
+                      { ok: kwInTitle, text: 'Focus keyword appears in title/SEO title' },
+                      { ok: kwInMeta, text: 'Focus keyword appears in meta description' },
+                      { ok: kwInSlug, text: 'Focus keyword reflected in URL slug' }
+                    );
+                  }
+
+                  return (
+                    <div className="surface-card rounded-xl p-5 space-y-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-editorial font-semibold text-sm text-[var(--text-primary)]">
+                          SEO &amp; Social Metadata
+                        </h3>
+                        <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                          {noIndex ? 'NOINDEX' : 'INDEXABLE'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[var(--text-secondary)]">SEO Title Override</span>
+                          <span
+                            className={`font-mono ${
+                              effectiveSeoTitle.length > 65
+                                ? 'text-amber-400'
+                                : 'text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {effectiveSeoTitle.length}/60
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={seoTitle}
+                          onChange={(e) => setSeoTitle(e.target.value)}
+                          placeholder={title || 'Defaults to article title'}
+                          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[var(--text-secondary)]">Meta Description</span>
+                          <span
+                            className={`font-mono ${
+                              effectiveMetaDesc.length > 165
+                                ? 'text-amber-400'
+                                : 'text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {effectiveMetaDesc.length}/160
+                          </span>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={metaDescription}
+                          onChange={(e) => setMetaDescription(e.target.value)}
+                          placeholder={excerpt || 'Defaults to excerpt'}
+                          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
+                        />
+                      </div>
+
+                      <input
+                        type="text"
+                        value={canonicalUrl}
+                        onChange={(e) => setCanonicalUrl(e.target.value)}
+                        placeholder={`Canonical URL override (default: /insights/${effectiveSlug})`}
+                        className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs font-mono"
+                      />
+
+                      <input
+                        type="text"
+                        value={focusKeyword}
+                        onChange={(e) => setFocusKeyword(e.target.value)}
+                        placeholder="Focus keyword (editorial check only — not emitted as meta keywords)"
+                        className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
+                      />
+
+                      <div className="pt-1 border-t border-[var(--border-subtle)] space-y-2">
+                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                          Open Graph &amp; Social Overrides
+                        </span>
+                        <input
+                          type="text"
+                          value={ogTitle}
+                          onChange={(e) => setOgTitle(e.target.value)}
+                          placeholder="OG Title override (defaults to SEO title)"
+                          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-xs"
+                        />
+                        <textarea
+                          rows={2}
+                          value={ogDescription}
+                          onChange={(e) => setOgDescription(e.target.value)}
+                          placeholder="OG Description override (defaults to meta description)"
+                          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-xs"
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                            Social Sharing OG Image
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setMediaPickerTarget('og')}
+                            className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                          >
+                            <ImageIcon className="w-3 h-3" /> Choose Media
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={ogImageUrl}
+                          onChange={(e) => setOgImageUrl(e.target.value)}
+                          placeholder="https://res.cloudinary.com/... (defaults to featured image)"
+                          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-xs"
+                        />
+                      </div>
+
+                      <label className="flex items-start gap-2.5 pt-1 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={noIndex}
+                          onChange={(e) => setNoIndex(e.target.checked)}
+                          className="mt-0.5 rounded border-[var(--border-subtle)]"
+                        />
+                        <span className="text-[var(--text-secondary)] leading-snug">
+                          Set <code className="font-mono text-[11px]">noindex</code> (excludes this
+                          article from search engines and sitemap.xml)
+                        </span>
+                      </label>
+
+                      {editingMetaInfo && (
+                        <div className="rounded-lg p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] space-y-0.5 font-mono">
+                          <div>Author: {editingMetaInfo.authorName || 'Current Staff'}</div>
+                          {editingMetaInfo.publishedAt && (
+                            <div>Published: {editingMetaInfo.publishedAt.slice(0, 10)}</div>
+                          )}
+                          {editingMetaInfo.updatedAt && (
+                            <div>Modified: {editingMetaInfo.updatedAt.slice(0, 10)}</div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Live SERP Preview */}
+                      <div className="rounded-lg p-3 bg-[var(--bg-canvas)] border border-[var(--border-subtle)] space-y-1">
+                        <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                          Google SERP Preview
+                        </span>
+                        <div className="text-[11px] text-[var(--text-muted)] truncate">
+                          {effectiveCanonical}
+                        </div>
+                        <div className="text-sm font-medium text-[#60a5fa] leading-snug line-clamp-1">
+                          {effectiveSeoTitle}
+                        </div>
+                        <div className="text-xs text-[var(--text-secondary)] leading-snug line-clamp-2">
+                          {effectiveMetaDesc || 'Add an excerpt or meta description to preview snippet.'}
+                        </div>
+                      </div>
+
+                      {/* Social Sharing Card Preview */}
+                      <div className="rounded-lg overflow-hidden bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
+                        {effectiveOgImg && (
+                          <div className="aspect-[1200/630] max-h-28 bg-[var(--bg-elevated)] overflow-hidden border-b border-[var(--border-subtle)]">
+                            <img
+                              src={effectiveOgImg}
+                              alt="Social card preview"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+                        <div className="p-2.5 space-y-0.5">
+                          <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                            Social Share Preview · www.nextloopit.com
+                          </span>
+                          <div className="text-xs font-semibold text-[var(--text-primary)] line-clamp-1">
+                            {effectiveOgTitle}
+                          </div>
+                          <div className="text-[11px] text-[var(--text-muted)] line-clamp-1">
+                            {effectiveOgDesc}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Non-blocking SEO Guidance */}
+                      <ul className="space-y-1 pt-1">
+                        {hints.map((h) => (
+                          <li
+                            key={h.text}
+                            className={`text-[11px] flex items-center gap-1.5 ${
+                              h.ok ? 'text-[#00b69b]' : 'text-[var(--text-muted)]'
+                            }`}
+                          >
+                            <span>{h.ok ? '✓' : '○'}</span>
+                            <span>{h.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                        <input
+                          type="text"
+                          value={sourceUrl}
+                          onChange={(e) => setSourceUrl(e.target.value)}
+                          placeholder="Optional source URL attribution"
+                          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={changeNote}
+                          onChange={(e) => setChangeNote(e.target.value)}
+                          placeholder="Revision change note (optional)"
+                          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
+                        />
+                      </div>
                     </div>
-                    <input
-                      type="text"
-                      value={ogImageUrl}
-                      onChange={(e) => setOgImageUrl(e.target.value)}
-                      placeholder="https://res.cloudinary.com/..."
-                      className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    value={sourceUrl}
-                    onChange={(e) => setSourceUrl(e.target.value)}
-                    placeholder="Optional source URL attribution"
-                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={changeNote}
-                    onChange={(e) => setChangeNote(e.target.value)}
-                    placeholder="Revision change note (optional)"
-                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
-                </div>
+                  );
+                })()}
 
                 {revisions.length > 0 && (
                   <div className="surface-card rounded-xl p-5 space-y-3">
@@ -1017,8 +1260,14 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
         title={mediaPickerTarget === 'og' ? 'Select OG Social Image' : 'Select Featured Image'}
         defaultFolder={mediaPickerTarget === 'og' ? 'seo' : 'blog'}
         onSelect={(asset) => {
-          if (mediaPickerTarget === 'og') setOgImageUrl(asset.url);
-          else setFeaturedImageUrl(asset.url);
+          if (mediaPickerTarget === 'og') {
+            setOgImageUrl(asset.url);
+          } else {
+            setFeaturedImageUrl(asset.url);
+            if (!featuredImageAlt.trim() && asset.altText) {
+              setFeaturedImageAlt(asset.altText);
+            }
+          }
         }}
       />
     </AdminLayout>

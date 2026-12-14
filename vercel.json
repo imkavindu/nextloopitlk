@@ -8,6 +8,19 @@
       "schedule": "0 3 * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "nextloopit.com"
+        }
+      ],
+      "destination": "https://www.nextloopit.com/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -105,8 +118,20 @@
       "destination": "/api/public/[...route]?route=$1"
     },
     {
-      "source": "/((?!api/|assets/|favicon\\.svg|robots\\.txt|sitemap\\.xml|rss\\.xml).*)",
-      "destination": "/index.html"
+      "source": "/admin",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/",
+      "destination": "/api/ssr?path=/"
+    },
+    {
+      "source": "/((?!api/|assets/|images/|favicon\\.svg|robots\\.txt|sitemap\\.xml|rss\\.xml|app\\.html|admin).*)",
+      "destination": "/api/ssr?path=/$1"
     }
   ]
 }

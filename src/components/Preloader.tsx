@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { prefersReducedMotion } from '../lib/gsap';
-import { NextLoopLogo } from './NextLoopLogo';
+import { prefersReducedMotion } from '../lib/motionPrefs';
 
 const SESSION_KEY = 'nl-welcome-shown';
 
 /**
- * Brief, refined NextLoopIT branded loading curtain.
- * Runs once per session (~750ms) and skips automatically under prefers-reduced-motion.
+ * Non-blocking NextLoopIT top progress indicator.
+ * Renders as a subtle hairline accent bar without covering hero content or
+ * delaying First/Largest Contentful Paint.
  */
 export const Preloader = () => {
   const [visible, setVisible] = useState(() => {
@@ -29,8 +29,8 @@ export const Preloader = () => {
       } catch {
         // ignore
       }
-    }, 550);
-    const t2 = window.setTimeout(() => setVisible(false), 850);
+    }, 320);
+    const t2 = window.setTimeout(() => setVisible(false), 600);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -41,16 +41,12 @@ export const Preloader = () => {
 
   return (
     <div
-      aria-live="polite"
-      aria-label="Loading NextLoop IT"
-      className={`fixed inset-0 z-[120] bg-[var(--bg-canvas)] flex flex-col items-center justify-center gap-5 transition-opacity duration-300 ${
-        exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      aria-hidden="true"
+      className={`fixed top-0 left-0 right-0 z-[120] h-[2px] pointer-events-none transition-opacity duration-300 ${
+        exiting ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      <NextLoopLogo size="lg" />
-      <div className="w-36 h-[3px] rounded-full bg-[var(--border-subtle)] overflow-hidden">
-        <div className="h-full w-full bg-gradient-to-r from-[#078ce5] to-[#00b69b] animate-pulse" />
-      </div>
+      <div className="h-full w-full bg-gradient-to-r from-[#078ce5] via-[#00b69b] to-[#078ce5] animate-pulse" />
     </div>
   );
 };

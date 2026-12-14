@@ -61,6 +61,7 @@ export interface BlogPostRecord {
   contentHtml: string;
   contentJson?: unknown;
   featuredImageUrl: string | null;
+  featuredImageAlt?: string | null;
   authorId: string | null;
   authorName?: string | null;
   categoryId: string | null;
@@ -70,7 +71,12 @@ export interface BlogPostRecord {
   scheduledFor: string | null;
   seoTitle: string | null;
   metaDescription: string | null;
+  canonicalUrl?: string | null;
+  focusKeyword?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
   ogImageUrl: string | null;
+  noIndex?: boolean;
   sourceUrl: string | null;
   tags: BlogTag[];
   createdAt: string;
@@ -385,13 +391,19 @@ export async function createAdminPost(payload: {
   contentHtml: string;
   contentJson?: unknown;
   featuredImageUrl?: string | null;
+  featuredImageAlt?: string | null;
   categoryId?: string | null;
   tags?: string[];
   status: PostStatus;
   scheduledFor?: string | null;
   seoTitle?: string | null;
   metaDescription?: string | null;
+  canonicalUrl?: string | null;
+  focusKeyword?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
   ogImageUrl?: string | null;
+  noIndex?: boolean;
   sourceUrl?: string | null;
   changeNote?: string;
 }): Promise<{ post: BlogPostRecord }> {
