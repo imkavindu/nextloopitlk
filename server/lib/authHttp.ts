@@ -36,7 +36,14 @@ export async function handleAuthHttp(
   req: IncomingMessage & { ip?: string },
   res: ServerResponse
 ): Promise<void> {
-  const urlPath = (req.url || '').split('?')[0];
+  const rawUrl = req.url || '/';
+  const qIndex = rawUrl.indexOf('?');
+  const rawPath = qIndex >= 0 ? rawUrl.slice(0, qIndex) : rawUrl;
+  const queryPart = qIndex >= 0 ? rawUrl.slice(qIndex) : '';
+  const urlPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
+  if (urlPath !== rawPath) {
+    req.url = `${urlPath}${queryPart}`;
+  }
   const method = (req.method || 'GET').toUpperCase();
 
   // Strictly block all public registration routes
