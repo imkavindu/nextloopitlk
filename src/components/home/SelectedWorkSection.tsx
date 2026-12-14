@@ -1,13 +1,30 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ExternalLink } from 'lucide-react';
-import { getFeaturedProjects } from '../../data/projects';
+import { fetchPublicProjects, type PublicProject } from '../../lib/publicApi';
+import { ScrollTrigger } from '../../lib/gsap';
 
 /**
  * Selected Work showcase container.
- * Currently hidden cleanly until finalized approved portfolio entries are published.
+ * Hidden cleanly until approved portfolio entries are published in Neon DB.
  */
 export const SelectedWorkSection = () => {
-  const published = getFeaturedProjects();
+  const [published, setPublished] = useState<PublicProject[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicProjects(false).then((list) => {
+      if (!active) return;
+      setPublished(list);
+      if (list.length > 0) {
+        window.requestAnimationFrame(() => ScrollTrigger.refresh());
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (published.length === 0) {
     return null;
   }
@@ -39,11 +56,11 @@ export const SelectedWorkSection = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center pb-16 border-b border-[var(--border-subtle)]">
-          {featured.image && (
+          {featured.coverImageUrl && (
             <div className="lg:col-span-7">
               <div className="rounded-xl overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] aspect-[16/10]">
                 <img
-                  src={featured.image}
+                  src={featured.coverImageUrl}
                   alt={featured.name}
                   loading="lazy"
                   className="w-full h-full object-cover"
@@ -52,17 +69,17 @@ export const SelectedWorkSection = () => {
             </div>
           )}
 
-          <div className="lg:col-span-5 space-y-5">
+          <div className={featured.coverImageUrl ? 'lg:col-span-5 space-y-5' : 'lg:col-span-12 space-y-5'}>
             <span className="text-xs font-medium text-[#00B69B] block">{featured.category}</span>
             <h3 className="font-editorial font-semibold text-2xl sm:text-3xl tracking-[-0.025em] text-[var(--text-primary)]">
               {featured.name}
             </h3>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-              {featured.description}
+              {featured.shortDescription}
             </p>
             <div className="flex flex-wrap items-center gap-5 pt-2">
               <Link
-                to="/case-studies"
+                to={`/products/${featured.slug}`}
                 className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
               >
                 Read case study <ArrowRight className="w-4 h-4" />
@@ -86,7 +103,7 @@ export const SelectedWorkSection = () => {
             {rest.map((cs) => (
               <Link
                 key={cs.id}
-                to="/case-studies"
+                to={`/products/${cs.slug}`}
                 className="py-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center group"
               >
                 <span className="md:col-span-3 text-xs font-medium text-[var(--text-muted)]">
@@ -96,7 +113,7 @@ export const SelectedWorkSection = () => {
                   {cs.name}
                 </span>
                 <span className="md:col-span-4 text-sm text-[var(--text-secondary)] line-clamp-2">
-                  {cs.description}
+                  {cs.shortDescription}
                 </span>
                 <span className="md:col-span-1 flex md:justify-end">
                   <ArrowUpRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[#078CE5] transition-colors" />

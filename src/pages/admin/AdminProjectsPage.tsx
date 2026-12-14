@@ -3,7 +3,9 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  ExternalLink,
   Eye,
+  Image as ImageIcon,
   Pencil,
   Plus,
   Search,
@@ -13,6 +15,7 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '../../admin/AdminLayout';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
+import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import {
   createAdminProject,
   deleteAdminProject,
@@ -56,6 +59,9 @@ export const AdminProjectsPage = () => {
   const [gallery, setGallery] = useState<ProjectGalleryImage[]>([]);
   const [saving, setSaving] = useState(false);
   const [previewProject, setPreviewProject] = useState<ProjectRecord | null>(null);
+  const [mediaTarget, setMediaTarget] = useState<
+    { type: 'cover' } | { type: 'gallery'; index: number } | { type: 'galleryAdd' } | null
+  >(null);
 
   const canRead = hasPermission('projects:read');
   const canWrite = hasPermission('projects:write');
@@ -347,9 +353,18 @@ export const AdminProjectsPage = () => {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Cover Image URL (optional)
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                    Cover Image URL (optional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setMediaTarget({ type: 'cover' })}
+                    className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                  >
+                    <ImageIcon className="w-3 h-3" /> Choose Media
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={coverImageUrl}
@@ -460,19 +475,28 @@ export const AdminProjectsPage = () => {
 
             {/* Screenshot Gallery */}
             <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-sm font-semibold text-[var(--text-primary)]">
                   Screenshot Gallery (optional)
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setGallery((prev) => [...prev, { imageUrl: '', altText: '', caption: '' }])
-                  }
-                  className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add Screenshot URL
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMediaTarget({ type: 'galleryAdd' })}
+                    className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" /> Add from Media Library
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGallery((prev) => [...prev, { imageUrl: '', altText: '', caption: '' }])
+                    }
+                    className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add URL Row
+                  </button>
+                </div>
               </div>
               {gallery.map((g, idx) => (
                 <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
@@ -675,17 +699,27 @@ export const AdminProjectsPage = () => {
           aria-label="Project preview"
         >
           <div className="surface-card rounded-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 gap-3">
               <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[#078CE5]">
                 Preview · {previewProject.publicationStatus}
               </span>
-              <button
-                type="button"
-                onClick={() => setPreviewProject(null)}
-                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <a
+                  href={`/products/${previewProject.slug}?preview=1`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1"
+                >
+                  Open Live Preview <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewProject(null)}
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <h2 className="font-editorial font-semibold text-2xl text-[var(--text-primary)]">
               {previewProject.name}
@@ -715,6 +749,43 @@ export const AdminProjectsPage = () => {
           </div>
         </div>
       )}
+
+      <MediaPickerModal
+        open={Boolean(mediaTarget)}
+        onClose={() => setMediaTarget(null)}
+        title={
+          mediaTarget?.type === 'cover' ? 'Select Project Cover Image' : 'Add Project Screenshot'
+        }
+        onSelect={(asset) => {
+          if (!mediaTarget) return;
+          if (mediaTarget.type === 'cover') {
+            setCoverImageUrl(asset.url);
+          } else if (mediaTarget.type === 'galleryAdd') {
+            setGallery((prev) => [
+              ...prev,
+              {
+                imageUrl: asset.url,
+                mediaAssetId: asset.id,
+                altText: asset.altText || asset.originalName,
+                caption: '',
+              },
+            ]);
+          } else if (mediaTarget.type === 'gallery') {
+            setGallery((prev) =>
+              prev.map((x, idx) =>
+                idx === mediaTarget.index
+                  ? {
+                      ...x,
+                      imageUrl: asset.url,
+                      mediaAssetId: asset.id,
+                      altText: x.altText || asset.altText || asset.originalName,
+                    }
+                  : x
+              )
+            );
+          }
+        }}
+      />
     </AdminLayout>
   );
 };

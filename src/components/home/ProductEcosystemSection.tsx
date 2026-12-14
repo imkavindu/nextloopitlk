@@ -1,13 +1,30 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ExternalLink } from 'lucide-react';
-import { getFeaturedProjects } from '../../data/projects';
+import { fetchPublicProjects, type PublicProject } from '../../lib/publicApi';
+import { ScrollTrigger } from '../../lib/gsap';
 
 /**
  * Product Ecosystem showcase container.
- * Currently hidden cleanly whenever zero live/approved projects are published.
+ * Hidden cleanly whenever zero approved DB projects are published with featured=true.
  */
 export const ProductEcosystemSection = () => {
-  const featured = getFeaturedProjects();
+  const [featured, setFeatured] = useState<PublicProject[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicProjects(true).then((list) => {
+      if (!active) return;
+      setFeatured(list);
+      if (list.length > 0) {
+        window.requestAnimationFrame(() => ScrollTrigger.refresh());
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (featured.length === 0) {
     return null;
   }
@@ -43,7 +60,7 @@ export const ProductEcosystemSection = () => {
             >
               <div className="lg:col-span-5 space-y-5">
                 <div className="flex items-center gap-3 text-xs font-medium">
-                  <span className="text-[#00B69B]">{project.status}</span>
+                  <span className="text-[#00B69B] uppercase">{project.developmentStatus}</span>
                   <span className="text-[var(--text-muted)]">· {project.category}</span>
                 </div>
 
@@ -51,13 +68,10 @@ export const ProductEcosystemSection = () => {
                   <h3 className="font-editorial font-semibold text-2xl sm:text-3xl tracking-[-0.025em] text-[var(--text-primary)]">
                     {project.name}
                   </h3>
-                  {project.tagline && (
-                    <p className="text-sm font-medium text-[#078CE5] mt-1">{project.tagline}</p>
-                  )}
                 </div>
 
                 <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                  {project.description}
+                  {project.shortDescription}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -80,11 +94,11 @@ export const ProductEcosystemSection = () => {
                 </div>
               </div>
 
-              {project.image && (
+              {project.coverImageUrl && (
                 <div className="lg:col-span-7">
                   <div className="rounded-xl overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] aspect-[16/10]">
                     <img
-                      src={project.image}
+                      src={project.coverImageUrl}
                       alt={project.name}
                       loading="lazy"
                       className="w-full h-full object-cover"

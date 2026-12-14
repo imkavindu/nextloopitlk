@@ -6,6 +6,7 @@ import { handleContactSubmission } from './server/lib/contactHandler';
 import { handleChatRequest } from './server/lib/chatHandler';
 import { handleAuthHttp } from './server/lib/authHttp';
 import { handleAdminRequest } from './server/lib/adminRouter';
+import { handlePublicRequest } from './server/lib/publicRouter';
 import { getClientIp } from './server/lib/security';
 
 dotenv.config();
@@ -32,7 +33,18 @@ app.all('/api/auth/*', async (req, res) => {
   await handleAuthHttp(req, res);
 });
 
-app.use(express.json({ limit: '512kb' }));
+app.use(express.json({ limit: '4.5mb' }));
+
+// Serve locally uploaded media files during development (R2 serves production)
+app.use(
+  '/uploads',
+  express.static(path.join(process.cwd(), 'public', 'uploads'), {
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
+    },
+  })
+);
 
 // Minimal health check — never expose environment variable metadata
 app.get('/api/health', (_req, res) => {
@@ -61,6 +73,30 @@ app.post('/api/chat', async (req, res) => {
     }
   }
   res.status(result.status).json(result.body);
+});
+
+// Public CMS Content API + Dynamic Sitemap & RSS (shared with Vercel /api/public/[...route].ts)
+app.get(['/sitemap.xml', '/rss.xml', '/api/public/*'], async (req, res) => {
+  const subPath = req.path.startsWith('/api/public')
+    ? req.path.slice('/api/public'.length) || '/'
+    : req.path;
+
+  const result = await handlePublicRequest({
+    method: req.method,
+    subPath,
+    query: req.query as Record<string, string | string[] | undefined>,
+    headers: req.headers,
+  });
+
+  if (result.headers) {
+    for (const [k, v] of Object.entries(result.headers)) {
+      res.setHeader(k, v);
+    }
+  }
+  if (result.rawBody !== undefined) {
+    return res.status(result.status).send(result.rawBody);
+  }
+  return res.status(result.status).json(result.body ?? {});
 });
 
 // Staff Admin API (shared with Vercel /api/admin/[...route].ts)

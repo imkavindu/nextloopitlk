@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
+import { MediaPickerModal } from './MediaPickerModal';
 import StarterKit from '@tiptap/starter-kit';
 import LinkExtension from '@tiptap/extension-link';
 import ImageExtension from '@tiptap/extension-image';
@@ -31,6 +32,8 @@ export function RichTextEditor({
   onChange,
   placeholder = 'Write structured engineering notes or articles...',
 }: RichTextEditorProps) {
+  const [mediaOpen, setMediaOpen] = useState(false);
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -83,10 +86,7 @@ export function RichTextEditor({
   };
 
   const addImage = () => {
-    const src = window.prompt('Enter safe image URL (https://... or /images/...)');
-    if (!src?.trim()) return;
-    const alt = window.prompt('Enter image alt text') || '';
-    editor.chain().focus().setImage({ src: src.trim(), alt }).run();
+    setMediaOpen(true);
   };
 
   return (
@@ -204,6 +204,19 @@ export function RichTextEditor({
       </div>
 
       <EditorContent editor={editor} />
+
+      <MediaPickerModal
+        open={mediaOpen}
+        onClose={() => setMediaOpen(false)}
+        title="Insert Image into Article"
+        onSelect={(asset) => {
+          editor
+            .chain()
+            .focus()
+            .setImage({ src: asset.url, alt: asset.altText || asset.originalName })
+            .run();
+        }}
+      />
     </div>
   );
 }

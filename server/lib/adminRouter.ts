@@ -27,6 +27,7 @@ import {
 import { handlePostsRoutes } from './admin/postsHandler';
 import { handleProjectsRoutes } from './admin/projectsHandler';
 import { handleInquiriesAndSettingsRoutes } from './admin/inquiriesSettingsHandler';
+import { handleMediaRoutes } from './admin/mediaHandler';
 import { publishDueScheduledPosts } from './scheduler';
 
 export interface AdminRequestInput {
@@ -561,16 +562,18 @@ export async function handleAdminRequest(req: AdminRequestInput): Promise<Handle
     });
     if (inqSetRes) return inqSetRes;
 
-    if (cleanPath === '/media' || cleanPath.startsWith('/media/')) {
-      const perm: Permission =
-        method === 'GET' ? 'media:read' : method === 'DELETE' ? 'media:delete' : 'media:upload';
-      const denied = requirePerm(perm);
-      if (denied) return denied;
-      return {
-        status: 501,
-        body: { error: 'Media library endpoints will be enabled in Phase 04C.' },
-      };
-    }
+    // Media Library (upload, inspect, edit alt-text, reference-checked delete)
+    const mediaRes = await handleMediaRoutes({
+      db,
+      staff: staff.user,
+      method,
+      cleanPath,
+      query: req.query,
+      headers: req.headers,
+      body: req.body,
+      clientIp: req.clientIp,
+    });
+    if (mediaRes) return mediaRes;
 
     if (cleanPath === '/news' || cleanPath.startsWith('/news/')) {
       const perm: Permission = method === 'GET' ? 'news:read' : 'news:manage';

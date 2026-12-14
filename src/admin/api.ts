@@ -142,11 +142,36 @@ export interface WebsiteSettingRecord {
   updatedAt: string;
 }
 
+export type StorageMode = 'r2' | 'local' | 'unconfigured';
+
+export interface MediaAssetRecord {
+  id: string;
+  filename: string;
+  originalName: string;
+  storageKey: string;
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  altText: string;
+  referenceCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MediaReferences {
+  posts: Array<{ id: string; title: string; slug: string }>;
+  projects: Array<{ id: string; name: string; slug: string }>;
+}
+
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly data?: Record<string, unknown>;
+  constructor(status: number, message: string, data?: Record<string, unknown>) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -160,9 +185,12 @@ async function apiJson<T>(url: string, init: RequestInit = {}): Promise<T> {
     },
   });
 
-  const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown> & {
+    error?: string;
+    message?: string;
+  };
   if (!res.ok) {
-    throw new ApiError(res.status, data.error || data.message || `Request failed (${res.status})`);
+    throw new ApiError(res.status, data.error || data.message || `Request failed (${res.status})`, data);
   }
   return data as T;
 }
@@ -432,4 +460,51 @@ export async function saveWebsiteSetting(payload: {
   description?: string;
 }): Promise<{ setting: WebsiteSettingRecord }> {
   return apiJson('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+// Media Library
+export async function listMedia(params?: {
+  q?: string;
+  page?: number;
+  limit?: number;
+}): Promise<{
+  assets: MediaAssetRecord[];
+  page: number;
+  limit: number;
+  total: number;
+  storageMode: StorageMode;
+}> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString();
+  return apiJson(`/api/admin/media${query ? `?${query}` : ''}`);
+}
+
+export async function uploadMedia(payload: {
+  originalName: string;
+  mimeType?: string;
+  dataBase64: string;
+  altText?: string;
+  width?: number | null;
+  height?: number | null;
+}): Promise<{ asset: MediaAssetRecord; storageMode: StorageMode }> {
+  return apiJson('/api/admin/media', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function updateMedia(
+  id: string,
+  payload: { altText?: string; originalName?: string }
+): Promise<{ asset: MediaAssetRecord }> {
+  return apiJson(`/api/admin/media/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteMedia(id: string, force = false): Promise<{ deleted: boolean }> {
+  return apiJson(`/api/admin/media/${encodeURIComponent(id)}${force ? '?force=true' : ''}`, {
+    method: 'DELETE',
+  });
 }

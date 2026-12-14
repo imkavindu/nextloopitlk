@@ -13,6 +13,9 @@ coverage/
 .env.test.local
 .env.production.local
 
+# Local dev uploads (untracked user media)
+public/uploads/
+
 # Vercel
 .vercel
 

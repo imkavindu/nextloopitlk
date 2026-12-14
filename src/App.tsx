@@ -72,6 +72,9 @@ const AdminInquiriesPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
+const AdminMediaPage = lazy(() =>
+  import('./pages/admin/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage }))
+);
 const AdminUsersPage = lazy(() =>
   import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
 );
@@ -155,17 +158,7 @@ const AppShell = () => {
             <Route path="/admin/posts" element={<AdminPostsPage initialTab="posts" />} />
             <Route path="/admin/categories" element={<AdminPostsPage initialTab="categories" />} />
             <Route path="/admin/projects" element={<AdminProjectsPage />} />
-            <Route
-              path="/admin/media"
-              element={
-                <AdminSectionPlaceholder
-                  title="Media Library"
-                  permission="media:read"
-                  stageLabel="Scheduled for Phase 04C"
-                  description="Object storage upload manager with server-side MIME/size validation, dimensions, alt text, and delete reference checks."
-                />
-              }
-            />
+            <Route path="/admin/media" element={<AdminMediaPage />} />
             <Route
               path="/admin/news"
               element={

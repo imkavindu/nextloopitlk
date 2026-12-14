@@ -1,18 +1,30 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import { InteractiveSurface } from '../components/InteractiveSurface';
-import { getPublishedProjects, getUpcomingPlatforms } from '../data/projects';
+import { getUpcomingPlatforms } from '../data/projects';
+import { fetchPublicProjects, type PublicProject } from '../lib/publicApi';
 
 export const ProductsPage = () => {
-  const liveProducts = getPublishedProjects();
+  const [liveProducts, setLiveProducts] = useState<PublicProject[]>([]);
   const upcomingPlatforms = getUpcomingPlatforms();
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicProjects(false).then((list) => {
+      if (active) setLiveProducts(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="pt-28 pb-20 sm:pt-32 sm:pb-24">
       <SEOHead
         title="Platform Ecosystem"
-        description="Explore upcoming NextLoop IT software platforms including NextLoop Studio and NextLoop Tools, alongside our custom engineering capabilities."
+        description="Explore upcoming NextLoop IT software platforms including NextLoop Studio and NextLoop Tools, alongside our approved engineering platforms."
         path="/products"
       />
 
@@ -20,15 +32,16 @@ export const ProductsPage = () => {
         <header className="max-w-3xl space-y-4">
           <span className="eyebrow">NextLoop Ecosystem</span>
           <h1 className="text-4xl sm:text-5xl font-display font-bold tracking-tight text-[var(--text-primary)]">
-            Software Platforms in Development
+            Software Platforms &amp; Ecosystem
           </h1>
           <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
-            NextLoop IT is architecting focused standalone software platforms alongside client
-            engineering partnerships. Publicly announced upcoming platforms are detailed below.
+            NextLoop IT architects focused standalone software platforms alongside client
+            engineering partnerships. Publicly approved platforms and upcoming initiatives are listed
+            below.
           </p>
         </header>
 
-        {/* Live Published Projects (only rendered when approved entries are published) */}
+        {/* Live Published Projects (from Neon DB, only rendered when published) */}
         {liveProducts.length > 0 && (
           <section className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -36,7 +49,7 @@ export const ProductsPage = () => {
                 Published Platforms
               </h2>
               <span className="text-xs font-mono uppercase px-2.5 py-1 rounded bg-[#00b69b]/15 text-[#00b69b]">
-                Live
+                Published
               </span>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -51,10 +64,10 @@ export const ProductsPage = () => {
                     <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
                       {product.category}
                     </span>
-                    {product.image && (
+                    {product.coverImageUrl && (
                       <div className="aspect-[16/10] rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                         <img
-                          src={product.image}
+                          src={product.coverImageUrl}
                           alt={product.name}
                           loading="lazy"
                           className="w-full h-full object-cover"
@@ -66,7 +79,7 @@ export const ProductsPage = () => {
                         {product.name}
                       </h3>
                       <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                        {product.description}
+                        {product.shortDescription}
                       </p>
                     </div>
                   </div>

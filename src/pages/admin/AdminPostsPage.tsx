@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  ExternalLink,
   Eye,
   History,
+  Image as ImageIcon,
   Pencil,
   Plus,
   RotateCcw,
@@ -14,6 +16,7 @@ import {
 import { AdminLayout } from '../../admin/AdminLayout';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { RichTextEditor } from '../../admin/components/RichTextEditor';
+import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import {
   createAdminPost,
   createCategory,
@@ -64,6 +67,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
   const [contentHtml, setContentHtml] = useState('<p></p>');
   const [contentJson, setContentJson] = useState<unknown>(null);
   const [featuredImageUrl, setFeaturedImageUrl] = useState('');
+  const [featuredMediaOpen, setFeaturedMediaOpen] = useState(false);
   const [categoryId, setCategoryId] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [status, setStatus] = useState<PostStatus>('draft');
@@ -78,6 +82,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
   const [autosaveTime, setAutosaveTime] = useState<string | null>(null);
   const [previewPost, setPreviewPost] = useState<{
     title: string;
+    slug?: string;
     excerpt: string;
     contentHtml: string;
     featuredImageUrl?: string | null;
@@ -513,15 +518,22 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPreviewPost({ title, excerpt, contentHtml, featuredImageUrl, status })
-                  }
-                  className="btn-secondary px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
-                >
-                  <Eye className="w-3.5 h-3.5" /> Preview
-                </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewPost({
+                        title,
+                        slug: slug || toSlug(title),
+                        excerpt,
+                        contentHtml,
+                        featuredImageUrl,
+                        status,
+                      })
+                    }
+                    className="btn-secondary px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Preview
+                  </button>
                 <button
                   type="button"
                   onClick={() => setEditorOpen(false)}
@@ -662,14 +674,23 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[var(--text-secondary)]">
-                      Featured Image URL
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-medium text-[var(--text-secondary)]">
+                        Featured Image URL
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setFeaturedMediaOpen(true)}
+                        className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                      >
+                        <ImageIcon className="w-3 h-3" /> Choose Media
+                      </button>
+                    </div>
                     <input
                       type="text"
                       value={featuredImageUrl}
                       onChange={(e) => setFeaturedImageUrl(e.target.value)}
-                      placeholder="https://... or /images/..."
+                      placeholder="https://... or /uploads/media/..."
                       className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm"
                     />
                   </div>
@@ -840,6 +861,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
                               onClick={() =>
                                 setPreviewPost({
                                   title: post.title,
+                                  slug: post.slug,
                                   excerpt: post.excerpt,
                                   contentHtml: post.contentHtml,
                                   featuredImageUrl: post.featuredImageUrl,
@@ -930,17 +952,29 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
           aria-label="Article preview"
         >
           <div className="surface-card rounded-2xl w-full max-w-3xl max-h-[88vh] overflow-y-auto p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 gap-3">
               <span className="text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded bg-[var(--accent-soft)] text-[#078CE5]">
                 Authenticated Preview · {previewPost.status}
               </span>
-              <button
-                type="button"
-                onClick={() => setPreviewPost(null)}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                {previewPost.slug && (
+                  <a
+                    href={`/insights/${previewPost.slug}?preview=1`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1"
+                  >
+                    Open Live Preview <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewPost(null)}
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             {previewPost.featuredImageUrl && (
               <img
@@ -962,6 +996,13 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
           </div>
         </div>
       )}
+
+      <MediaPickerModal
+        open={featuredMediaOpen}
+        onClose={() => setFeaturedMediaOpen(false)}
+        title="Select Featured Image"
+        onSelect={(asset) => setFeaturedImageUrl(asset.url)}
+      />
     </AdminLayout>
   );
 };

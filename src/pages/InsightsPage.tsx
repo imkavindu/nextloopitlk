@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Search } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
@@ -8,33 +8,50 @@ import {
   CategoryFilterBar,
   FeaturedArticleCard,
   TechNewsRail,
-  type InsightArticle,
 } from '../components/insights/InsightsUI';
 import { INSIGHT_CATEGORIES } from '../data/corporate';
-
-/**
- * Published articles list — intentionally empty in Phase 02B.
- * No fabricated articles or unverified technology news are published here;
- * this connects directly to the future CMS & editorial workflow in Phase 04+.
- */
-const PUBLISHED_ARTICLES: InsightArticle[] = [];
+import {
+  fetchPublicPosts,
+  type PublicCategory,
+  type PublicPostSummary,
+} from '../lib/publicApi';
 
 export const InsightsPage = () => {
-  const [activeCategory, setActiveCategory] = useState<string>(INSIGHT_CATEGORIES[0]);
+  const [activeCategory, setActiveCategory] = useState<string>('All Topics');
   const [query, setQuery] = useState('');
+  const [posts, setPosts] = useState<PublicPostSummary[]>([]);
+  const [dbCategories, setDbCategories] = useState<PublicCategory[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = PUBLISHED_ARTICLES.filter((a) => {
-    const matchesCat = activeCategory === 'All Topics' || a.category === activeCategory;
-    const matchesQuery =
-      !query.trim() ||
-      a.title.toLowerCase().includes(query.toLowerCase()) ||
-      a.excerpt.toLowerCase().includes(query.toLowerCase());
-    return matchesCat && matchesQuery;
-  });
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    fetchPublicPosts({
+      category: activeCategory,
+      q: query.trim() || undefined,
+      limit: 18,
+    })
+      .then((res) => {
+        if (!active) return;
+        setPosts(res.posts);
+        setDbCategories(res.categories);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeCategory, query]);
 
-  const featured = filtered.find((a) => a.featured);
-  const regular = filtered.filter((a) => !a.featured);
-  const techNews = PUBLISHED_ARTICLES.filter((a) => a.category === 'Technology News');
+  const categoryLabels =
+    dbCategories.length > 0
+      ? ['All Topics', ...dbCategories.map((c) => c.name)]
+      : [...INSIGHT_CATEGORIES];
+
+  const featured = posts.length > 0 ? posts[0] : null;
+  const rest = posts.length > 1 ? posts.slice(1) : [];
+  const techNews = posts.filter((a) => a.categoryName.toLowerCase().includes('news'));
 
   return (
     <div className="pt-28 pb-20 sm:pt-32 sm:pb-24">
@@ -59,7 +76,7 @@ export const InsightsPage = () => {
         {/* Search + Category Filter Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
           <CategoryFilterBar
-            categories={INSIGHT_CATEGORIES}
+            categories={categoryLabels}
             active={activeCategory}
             onSelect={setActiveCategory}
           />
@@ -78,16 +95,27 @@ export const InsightsPage = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
-            {featured && <FeaturedArticleCard article={featured} />}
-
-            {regular.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {regular.map((article) => (
-                  <ArticleCard key={article.slug} article={article} />
-                ))}
+            {loading ? (
+              <div className="surface-card rounded-2xl p-8 text-sm text-[var(--text-muted)]">
+                Loading published insights...
               </div>
+            ) : featured ? (
+              <>
+                <FeaturedArticleCard article={featured} />
+                {rest.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {rest.map((article) => (
+                      <ArticleCard key={article.id} article={article} />
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
-              <InteractiveSurface tilt={1.2} scale={1.003} className="surface-card rounded-2xl p-8 sm:p-10 space-y-4">
+              <InteractiveSurface
+                tilt={1.2}
+                scale={1.003}
+                className="surface-card rounded-2xl p-8 sm:p-10 space-y-4"
+              >
                 <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center">
                   <BookOpen className="w-5 h-5" />
                 </div>
@@ -95,9 +123,9 @@ export const InsightsPage = () => {
                   Editorial Platform in Preparation
                 </h2>
                 <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                  NextLoop Insights is architecturally prepared for our upcoming CMS and editorial
-                  review pipeline. We do not publish placeholder or unverified articles — verified
-                  engineering essays and reviewed technology briefings will appear here upon launch.
+                  NextLoop Insights publishes only verified engineering essays and human-reviewed
+                  technology briefings. Articles published through our editorial platform appear
+                  here automatically.
                 </p>
                 <div className="pt-2 flex flex-wrap gap-3">
                   <Link
