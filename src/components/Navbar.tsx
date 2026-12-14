@@ -3,8 +3,10 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { gsap } from '../lib/gsap';
 import { useTheme } from '../context/ThemeContext';
+import { useMagnetic } from '../hooks/useInteractions';
 import { NextLoopLogo } from './NextLoopLogo';
-import { PRODUCTS, SOLUTIONS } from '../data/corporate';
+import { SOLUTIONS } from '../data/corporate';
+import { getPublishedProjects, getUpcomingPlatforms } from '../data/projects';
 
 type DropdownKey = 'solutions' | 'products' | null;
 
@@ -16,8 +18,10 @@ export const Navbar = () => {
   const location = useLocation();
   const progressRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const contactMagneticRef = useMagnetic<HTMLAnchorElement>(0.2);
 
   const isHome = location.pathname === '/';
+  const navPlatforms = [...getPublishedProjects(), ...getUpcomingPlatforms()];
 
   useEffect(() => {
     setIsMobileOpen(false);
@@ -25,7 +29,7 @@ export const Navbar = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 32);
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -54,22 +58,26 @@ export const Navbar = () => {
   useEffect(() => {
     if (!progressRef.current) return;
     const ctx = gsap.context(() => {
-      gsap.to(progressRef.current, {
-        scaleX: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: document.documentElement,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.25,
-        },
-      });
+      gsap.fromTo(
+        progressRef.current,
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: document.documentElement,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.25,
+          },
+        }
+      );
     });
     return () => ctx.revert();
   }, [location.pathname]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `text-[14px] font-medium transition-colors ${
+    `nav-link-underline text-[14px] font-medium transition-colors ${
       isActive
         ? 'text-[var(--text-primary)]'
         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -82,7 +90,7 @@ export const Navbar = () => {
       ref={navRef}
       className={`fixed top-0 left-0 right-0 z-50 border-b transition-colors duration-300 ${
         solidHeader
-          ? 'bg-[var(--bg-canvas)]/92 backdrop-blur-md border-[var(--border-subtle)]'
+          ? 'bg-[var(--bg-nav)] backdrop-blur-md border-[var(--border-subtle)]'
           : 'bg-transparent border-transparent'
       }`}
     >
@@ -98,7 +106,7 @@ export const Navbar = () => {
             onClick={() => setOpenMenu((prev) => (prev === 'solutions' ? null : 'solutions'))}
             aria-expanded={openMenu === 'solutions'}
             aria-haspopup="menu"
-            className={`inline-flex items-center gap-1 text-[14px] font-medium transition-colors ${
+            className={`nav-link-underline inline-flex items-center gap-1 text-[14px] font-medium transition-colors ${
               openMenu === 'solutions' || location.pathname.startsWith('/solutions')
                 ? 'text-[var(--text-primary)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -117,13 +125,13 @@ export const Navbar = () => {
             onClick={() => setOpenMenu((prev) => (prev === 'products' ? null : 'products'))}
             aria-expanded={openMenu === 'products'}
             aria-haspopup="menu"
-            className={`inline-flex items-center gap-1 text-[14px] font-medium transition-colors ${
+            className={`nav-link-underline inline-flex items-center gap-1 text-[14px] font-medium transition-colors ${
               openMenu === 'products' || location.pathname.startsWith('/products')
                 ? 'text-[var(--text-primary)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            Products
+            Platforms
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform duration-200 ${
                 openMenu === 'products' ? 'rotate-180' : ''
@@ -152,14 +160,16 @@ export const Navbar = () => {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="w-9 h-9 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
+            className="w-9 h-9 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
           <Link
+            ref={contactMagneticRef}
             to="/contact"
-            className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[13px] font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 transition-opacity"
+            data-cursor="CONTACT"
+            className="btn-editorial-primary hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[13px] font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-95"
           >
             Contact us
           </Link>
@@ -188,9 +198,10 @@ export const Navbar = () => {
                   </span>
                   <Link
                     to="/solutions"
-                    className="text-xs font-semibold text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-semibold text-[#078CE5] hover:underline inline-flex items-center gap-1 group"
                   >
-                    View all solutions <ArrowRight className="w-3.5 h-3.5" />
+                    View all solutions{' '}
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
@@ -199,7 +210,7 @@ export const Navbar = () => {
                       key={sol.id}
                       role="menuitem"
                       to={`/solutions#${sol.id}`}
-                      className="p-3.5 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors group"
+                      className="p-3.5 rounded-lg border border-transparent hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-all group"
                     >
                       <div className="font-editorial font-semibold text-sm text-[var(--text-primary)] group-hover:text-[#078CE5] transition-colors mb-1">
                         {sol.shortTitle}
@@ -215,37 +226,42 @@ export const Navbar = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
                   <span className="text-xs font-medium text-[var(--text-muted)]">
-                    NextLoop Product Ecosystem
+                    NextLoop Platform Ecosystem
                   </span>
                   <Link
                     to="/products"
-                    className="text-xs font-semibold text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-semibold text-[#078CE5] hover:underline inline-flex items-center gap-1 group"
                   >
-                    Explore all products <ArrowRight className="w-3.5 h-3.5" />
+                    Explore platforms{' '}
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  {PRODUCTS.map((product) => (
+                <div
+                  className={`grid gap-3 ${
+                    navPlatforms.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'
+                  }`}
+                >
+                  {navPlatforms.map((platform) => (
                     <Link
-                      key={product.slug}
+                      key={platform.id}
                       role="menuitem"
-                      to={`/products/${product.slug}`}
-                      className="p-3.5 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors group"
+                      to={`/products/${platform.slug}`}
+                      className="p-3.5 rounded-lg border border-transparent hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-all group"
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className="font-editorial font-semibold text-sm text-[var(--text-primary)] group-hover:text-[#078CE5] transition-colors">
-                          {product.name}
+                          {platform.name}
                         </span>
                         <span
                           className={`text-[11px] font-medium ${
-                            product.status === 'live' ? 'text-[#00B69B]' : 'text-[var(--text-muted)]'
+                            platform.status === 'live' ? 'text-[#00B69B]' : 'text-[var(--text-muted)]'
                           }`}
                         >
-                          {product.status === 'live' ? 'Live' : 'Upcoming'}
+                          {platform.status === 'live' ? 'Live' : 'Upcoming'}
                         </span>
                       </div>
                       <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
-                        {product.tagline}
+                        {platform.tagline || platform.description}
                       </p>
                     </Link>
                   ))}
@@ -275,7 +291,7 @@ export const Navbar = () => {
             {[
               { label: 'Home', to: '/' },
               { label: 'Solutions', to: '/solutions' },
-              { label: 'Products', to: '/products' },
+              { label: 'Platforms', to: '/products' },
               { label: 'Work', to: '/case-studies' },
               { label: 'Insights', to: '/insights' },
               { label: 'Tools', to: '/tools' },

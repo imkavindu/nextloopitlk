@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Globe, ShieldCheck, Layers } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
+import { InteractiveSurface } from '../components/InteractiveSurface';
 import { CAPABILITY_GROUPS, COMPANY_INFO } from '../data/corporate';
 
 export const CompanyPage = () => {
@@ -44,7 +45,13 @@ export const CompanyPage = () => {
               body: 'Because we build and operate our own SaaS and commerce platforms, we bring sustained operational discipline to every client partnership.',
             },
           ].map((item) => (
-            <div key={item.title} className="surface-card rounded-2xl p-6 sm:p-7 space-y-3">
+            <InteractiveSurface
+              key={item.title}
+              tilt={1.6}
+              scale={1.004}
+              accent={item.title === 'Security & Performance Hygiene' ? 'teal' : 'blue'}
+              className="surface-card rounded-2xl p-6 sm:p-7 space-y-3"
+            >
               <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center">
                 <item.icon className="w-5 h-5" />
               </div>
@@ -52,7 +59,7 @@ export const CompanyPage = () => {
                 {item.title}
               </h2>
               <p className="text-sm text-[var(--text-muted)] leading-relaxed">{item.body}</p>
-            </div>
+            </InteractiveSurface>
           ))}
         </section>
 
@@ -108,7 +115,12 @@ export const CompanyPage = () => {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {CAPABILITY_GROUPS.map((g) => (
-              <div key={g.title} className="surface-card rounded-2xl p-6 space-y-3">
+              <InteractiveSurface
+                key={g.title}
+                tilt={1.5}
+                scale={1.003}
+                className="surface-card rounded-2xl p-6 space-y-3"
+              >
                 <h3 className="text-lg font-display font-bold text-[var(--text-primary)]">
                   {g.title}
                 </h3>
@@ -123,7 +135,7 @@ export const CompanyPage = () => {
                     </span>
                   ))}
                 </div>
-              </div>
+              </InteractiveSurface>
             ))}
           </div>
         </section>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useGsapContext } from '../../hooks/useGsap';
 import { ScrollTrigger, prefersReducedMotion } from '../../lib/gsap';
+import { InteractiveSurface } from '../InteractiveSurface';
 
 const SOLUTION_CHAPTERS = [
   {
@@ -20,14 +21,14 @@ const SOLUTION_CHAPTERS = [
     summary:
       'High-speed corporate web platforms built for technical SEO clarity, accessible typography, semantic dark and light theming, and rapid initial load.',
     focus: 'Editorial corporate platforms, accessibility, and Core Web Vitals performance',
-    image: '/images/hero/editorial-studio.jpg',
+    image: '/images/home/editorial-studio.jpg',
     alt: 'Engineer focused at a calm twilight studio workstation',
   },
   {
     id: 'web-ecommerce-commerce',
     title: 'E-Commerce Systems',
     summary:
-      'Scalable storefronts and multi-vendor marketplaces engineered for predictable checkouts, payment gateway reliability, and automated courier dispatch.',
+      'Scalable storefronts and multi-vendor marketplaces engineered for predictable checkouts, payment gateway reliability, and automated logistics workflows.',
     focus: 'Storefronts, inventory synchronization, and carrier integrations',
     image: '/images/home/solutions-craft.jpg',
     alt: 'Modern stone and glass engineering room representing reliable commerce systems',
@@ -38,7 +39,7 @@ const SOLUTION_CHAPTERS = [
     summary:
       'Server-side conversational assistants, intelligent screening pipelines, and human-reviewed automation integrated cleanly into business workflows.',
     focus: 'Rate-limited LLM pipelines, screening workflows, and human oversight',
-    image: '/images/hero/editorial-studio.jpg',
+    image: '/images/home/editorial-studio.jpg',
     alt: 'Focused engineering environment at blue hour',
   },
   {
@@ -79,7 +80,7 @@ export const SolutionsStorySection = () => {
     <section
       ref={scope}
       id="solutions-story"
-      className="relative bg-[var(--bg-subtle)] border-t border-[var(--border-subtle)] lg:min-h-[250vh]"
+      className="relative bg-[var(--bg-subtle)] border-t border-[var(--border-subtle)] lg:min-h-[205vh] scroll-mt-20"
     >
       <div className="lg:sticky lg:top-20 lg:min-h-[calc(100vh-5rem)] flex items-center py-20 sm:py-24 lg:py-12">
         <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 w-full">
@@ -105,14 +106,17 @@ export const SolutionsStorySection = () => {
                     <div
                       key={item.id}
                       className={`transition-colors ${
-                        selected ? 'border-l-2 border-l-[#078CE5] pl-4' : 'pl-0'
+                        selected
+                          ? 'border-l-2 border-l-[#078CE5] pl-4 bg-[var(--bg-hover)]/45'
+                          : 'pl-0 hover:bg-[var(--bg-hover)]/35'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => setActiveIdx(idx)}
                         aria-expanded={selected}
-                        className="w-full py-4 flex items-center justify-between gap-3 text-left"
+                        data-cursor="SELECT"
+                        className="w-full py-4 px-2 flex items-center justify-between gap-3 text-left"
                       >
                         <span
                           className={`font-editorial font-semibold text-lg transition-colors ${
@@ -132,15 +136,16 @@ export const SolutionsStorySection = () => {
                       </button>
 
                       {selected && (
-                        <div className="pb-4 space-y-3">
+                        <div className="px-2 pb-4 space-y-3">
                           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                             {item.summary}
                           </p>
                           <Link
                             to={`/solutions#${targetHash}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#078CE5] hover:underline"
+                            className="group inline-flex items-center gap-1 text-xs font-semibold text-[#078CE5] hover:underline"
                           >
-                            Explore practice <ArrowUpRight className="w-3.5 h-3.5" />
+                            Explore practice{' '}
+                            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           </Link>
                         </div>
                       )}
@@ -150,9 +155,15 @@ export const SolutionsStorySection = () => {
               </div>
             </div>
 
-            {/* Right Sticky Visual Storytelling Photograph */}
+            {/* Right Sticky Visual Storytelling Photograph with Interactive Surface */}
             <div className="lg:col-span-7 space-y-3">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <InteractiveSurface
+                tilt={2}
+                scale={1.005}
+                accent="blue"
+                cursorMedia
+                className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+              >
                 {SOLUTION_CHAPTERS.map((item, idx) => (
                   <img
                     key={item.id}
@@ -169,26 +180,29 @@ export const SolutionsStorySection = () => {
 
                 <div
                   aria-hidden
-                  className="absolute inset-0 bg-gradient-to-t from-[#06182f]/90 via-[#06182f]/20 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#08090b]/92 via-[#08090b]/28 to-transparent pointer-events-none"
                 />
 
-                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-[#f5f8fc]">
-                  <div>
-                    <div className="font-editorial font-semibold text-xl sm:text-2xl">
-                      {active.title}
+                <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-7">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-[#f5f5f5]">
+                    <div>
+                      <div className="font-editorial font-semibold text-xl sm:text-2xl">
+                        {active.title}
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#d4d4d8] mt-1 max-w-lg">
+                        {active.focus}
+                      </p>
                     </div>
-                    <p className="text-xs sm:text-sm text-[#bfd1e6] mt-1 max-w-lg">
-                      {active.focus}
-                    </p>
+                    <Link
+                      to="/solutions"
+                      className="group text-xs font-semibold text-[#f5f5f5] border-b border-white/40 pb-0.5 hover:border-[#00B69B] hover:text-[#00B69B] transition-colors inline-flex items-center gap-1 shrink-0 self-start sm:self-end"
+                    >
+                      All practices{' '}
+                      <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </Link>
                   </div>
-                  <Link
-                    to="/solutions"
-                    className="text-xs font-semibold text-[#f5f8fc] border-b border-white/40 pb-0.5 hover:border-[#00B69B] hover:text-[#00B69B] transition-colors inline-flex items-center gap-1 shrink-0 self-start sm:self-end"
-                  >
-                    All practices <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
                 </div>
-              </div>
+              </InteractiveSurface>
             </div>
           </div>
         </div>

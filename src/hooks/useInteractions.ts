@@ -1,60 +1,108 @@
 import { useEffect, useRef } from 'react';
 import { gsap, prefersReducedMotion } from '../lib/gsap';
+import { isTouchOnlyDevice } from '../lib/pointer';
+
+export interface PointerSurfaceOptions {
+  /** Max 3D tilt angle in degrees (set 0 to disable tilt while keeping spotlight + border glow). */
+  tilt?: number;
+  /** Hover scale multiplier (e.g. 1.005). */
+  scale?: number;
+}
 
 /**
- * Smooth 3D tilt that follows the pointer. Disabled on touch/coarse pointers
- * and when the user prefers reduced motion. All tweens live in a
- * gsap.context() that is reverted on unmount.
+ * Tracks relative pointer coordinates via requestAnimationFrame and updates
+ * `--mx` / `--my` CSS custom properties without causing React re-renders.
+ * Automatically disabled on touch-only devices, active touch pointers, and
+ * under prefers-reduced-motion.
  */
-export function useTilt<T extends HTMLElement = HTMLDivElement>(
-  options: { max?: number; scale?: number; glare?: boolean } = {}
+export function usePointerSurface<T extends HTMLElement = HTMLDivElement>(
+  options: PointerSurfaceOptions = {}
 ) {
-  const { max = 9, scale = 1.02, glare = true } = options;
+  const { tilt = 2, scale = 1.005 } = options;
   const ref = useRef<T>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || prefersReducedMotion() || isTouchOnlyDevice()) return;
 
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!fine || prefersReducedMotion()) return;
+    let frameId = 0;
+    let lastClientX = 0;
+    let lastClientY = 0;
 
     const ctx = gsap.context(() => {
-      const setX = gsap.quickTo(el, 'rotationY', { duration: 0.5, ease: 'power3.out' });
-      const setY = gsap.quickTo(el, 'rotationX', { duration: 0.5, ease: 'power3.out' });
+      const setRotX =
+        tilt > 0 ? gsap.quickTo(el, 'rotationX', { duration: 0.48, ease: 'power3.out' }) : null;
+      const setRotY =
+        tilt > 0 ? gsap.quickTo(el, 'rotationY', { duration: 0.48, ease: 'power3.out' }) : null;
 
-      const onMove = (e: PointerEvent) => {
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        setX(px * max * 2);
-        setY(-py * max * 2);
-        if (glare) {
-          el.style.setProperty('--mx', `${(px + 0.5) * 100}%`);
-          el.style.setProperty('--my', `${(py + 0.5) * 100}%`);
+      if (tilt > 0) {
+        gsap.set(el, { transformPerspective: 1000, transformStyle: 'preserve-3d' });
+      }
+
+      const applyCoords = () => {
+        frameId = 0;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = lastClientX - rect.left;
+        const y = lastClientY - rect.top;
+        el.style.setProperty('--mx', `${x.toFixed(1)}px`);
+        el.style.setProperty('--my', `${y.toFixed(1)}px`);
+
+        if (setRotX && setRotY) {
+          const nx = x / rect.width - 0.5;
+          const ny = y / rect.height - 0.5;
+          setRotY(nx * tilt * 2);
+          setRotX(-ny * tilt * 2);
         }
       };
 
-      const onEnter = () =>
-        gsap.to(el, { scale, duration: 0.4, ease: 'power3.out', overwrite: 'auto' });
-
-      const onLeave = () => {
-        gsap.to(el, {
-          scale: 1,
-          rotationX: 0,
-          rotationY: 0,
-          duration: 0.6,
-          ease: 'elastic.out(1, 0.6)',
-          overwrite: 'auto',
-        });
+      const onMove = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') return;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+        el.dataset.pointerActive = 'true';
+        if (!frameId) {
+          frameId = window.requestAnimationFrame(applyCoords);
+        }
       };
 
-      gsap.set(el, { transformPerspective: 900, transformStyle: 'preserve-3d' });
-      el.addEventListener('pointermove', onMove);
-      el.addEventListener('pointerenter', onEnter);
-      el.addEventListener('pointerleave', onLeave);
+      const onEnter = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') return;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+        el.dataset.pointerActive = 'true';
+        if (!frameId) {
+          frameId = window.requestAnimationFrame(applyCoords);
+        }
+        if (scale !== 1) {
+          gsap.to(el, { scale, duration: 0.35, ease: 'power3.out', overwrite: 'auto' });
+        }
+      };
+
+      const onLeave = () => {
+        el.dataset.pointerActive = 'false';
+        if (frameId) {
+          window.cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+        if (tilt > 0 || scale !== 1) {
+          gsap.to(el, {
+            scale: 1,
+            rotationX: 0,
+            rotationY: 0,
+            duration: 0.55,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          });
+        }
+      };
+
+      el.addEventListener('pointermove', onMove, { passive: true });
+      el.addEventListener('pointerenter', onEnter, { passive: true });
+      el.addEventListener('pointerleave', onLeave, { passive: true });
 
       return () => {
+        if (frameId) window.cancelAnimationFrame(frameId);
         el.removeEventListener('pointermove', onMove);
         el.removeEventListener('pointerenter', onEnter);
         el.removeEventListener('pointerleave', onLeave);
@@ -62,41 +110,45 @@ export function useTilt<T extends HTMLElement = HTMLDivElement>(
     }, el);
 
     return () => ctx.revert();
-  }, [max, scale, glare]);
+  }, [tilt, scale]);
 
   return ref;
 }
 
 /**
- * Magnetic hover — the element eases toward the cursor, then springs back.
- * Great for primary CTAs. Pointer-fine devices only.
+ * Magnetic hover — the element eases toward the pointer, then springs back.
+ * Disabled on touch-only devices, touch input, and under prefers-reduced-motion.
  */
-export function useMagnetic<T extends HTMLElement = HTMLAnchorElement>(strength = 0.28) {
+export function useMagnetic<T extends HTMLElement = HTMLAnchorElement>(strength = 0.24) {
   const ref = useRef<T>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!fine || prefersReducedMotion()) return;
+    if (!el || prefersReducedMotion() || isTouchOnlyDevice()) return;
 
     const ctx = gsap.context(() => {
-      const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' });
-      const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' });
+      const xTo = gsap.quickTo(el, 'x', { duration: 0.45, ease: 'power3.out' });
+      const yTo = gsap.quickTo(el, 'y', { duration: 0.45, ease: 'power3.out' });
 
       const onMove = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') return;
         const r = el.getBoundingClientRect();
         xTo((e.clientX - (r.left + r.width / 2)) * strength);
         yTo((e.clientY - (r.top + r.height / 2)) * strength);
       };
 
       const onLeave = () => {
-        gsap.to(el, { x: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.4)' });
+        gsap.to(el, {
+          x: 0,
+          y: 0,
+          duration: 0.6,
+          ease: 'elastic.out(1, 0.45)',
+          overwrite: 'auto',
+        });
       };
 
-      el.addEventListener('pointermove', onMove);
-      el.addEventListener('pointerleave', onLeave);
+      el.addEventListener('pointermove', onMove, { passive: true });
+      el.addEventListener('pointerleave', onLeave, { passive: true });
 
       return () => {
         el.removeEventListener('pointermove', onMove);
@@ -106,43 +158,6 @@ export function useMagnetic<T extends HTMLElement = HTMLAnchorElement>(strength 
 
     return () => ctx.revert();
   }, [strength]);
-
-  return ref;
-}
-
-/**
- * Counts a number up when the element scrolls into view.
- */
-export function useCountUp<T extends HTMLElement = HTMLSpanElement>(
-  end: number,
-  suffix = ''
-) {
-  const ref = useRef<T>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    if (prefersReducedMotion()) {
-      el.textContent = `${end}${suffix}`;
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      const obj = { val: 0 };
-      gsap.to(obj, {
-        val: end,
-        duration: 1.6,
-        ease: 'power2.out',
-        onUpdate: () => {
-          el.textContent = `${Math.round(obj.val)}${suffix}`;
-        },
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-      });
-    }, el);
-
-    return () => ctx.revert();
-  }, [end, suffix]);
 
   return ref;
 }

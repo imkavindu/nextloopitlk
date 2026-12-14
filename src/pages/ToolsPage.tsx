@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Wrench } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
+import { InteractiveSurface } from '../components/InteractiveSurface';
 import { UPCOMING_TOOL_CATEGORIES } from '../data/corporate';
 
 export const ToolsPage = () => {
@@ -33,7 +34,13 @@ export const ToolsPage = () => {
 
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {UPCOMING_TOOL_CATEGORIES.map((cat) => (
-            <div key={cat.title} className="surface-card rounded-2xl p-6 sm:p-7 space-y-4">
+            <InteractiveSurface
+              key={cat.title}
+              tilt={1.6}
+              scale={1.004}
+              accent="teal"
+              className="surface-card rounded-2xl p-6 sm:p-7 space-y-4"
+            >
               <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center">
                 <Wrench className="w-5 h-5" />
               </div>
@@ -44,7 +51,7 @@ export const ToolsPage = () => {
               <span className="inline-block text-[11px] font-mono text-[var(--accent-secondary)] pt-2">
                 {cat.status}
               </span>
-            </div>
+            </InteractiveSurface>
           ))}
         </section>
 

@@ -1,12 +1,12 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
+import { CustomCursor } from './components/CustomCursor';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Chatbot } from './components/Chatbot';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { Preloader } from './components/Preloader';
-import { ConceptPreviewBar } from './components/concepts/ConceptPreviewBar';
 import { HomePage } from './pages/HomePage';
 import { ScrollTrigger } from './lib/gsap';
 import { getLenis } from './lib/lenis';
@@ -48,20 +48,6 @@ const TermsPage = lazy(() =>
 );
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
-);
-
-// Hero Concept Preview Routes
-const ConceptsIndexPage = lazy(() =>
-  import('./pages/preview/ConceptsIndexPage').then((m) => ({ default: m.ConceptsIndexPage }))
-);
-const ConceptAPage = lazy(() =>
-  import('./pages/preview/ConceptAPage').then((m) => ({ default: m.ConceptAPage }))
-);
-const ConceptBPage = lazy(() =>
-  import('./pages/preview/ConceptBPage').then((m) => ({ default: m.ConceptBPage }))
-);
-const ConceptCPage = lazy(() =>
-  import('./pages/preview/ConceptCPage').then((m) => ({ default: m.ConceptCPage }))
 );
 
 const RouteScrollReset = () => {
@@ -118,53 +104,34 @@ const AppRoutes = () => (
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/terms-and-conditions" element={<TermsPage />} />
-      <Route path="/preview/concepts" element={<ConceptsIndexPage />} />
-      <Route path="/preview/concept-a" element={<ConceptAPage />} />
-      <Route path="/preview/concept-b" element={<ConceptBPage />} />
-      <Route path="/preview/concept-c" element={<ConceptCPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   </Suspense>
 );
 
-const AppShell = () => {
-  const { pathname } = useLocation();
-  const isPreview = pathname.startsWith('/preview');
+const AppShell = () => (
+  <>
+    <Preloader />
+    <div className="min-h-screen flex flex-col relative z-10">
+      <Navbar />
 
-  if (isPreview) {
-    return (
-      <div className="min-h-screen flex flex-col relative z-10">
-        <main className="flex-1 w-full">
-          <AppRoutes />
-        </main>
-        <ConceptPreviewBar />
-      </div>
-    );
-  }
+      <main className="flex-1 w-full">
+        <AppRoutes />
+      </main>
 
-  return (
-    <>
-      <Preloader />
-      <div className="min-h-screen flex flex-col relative z-10">
-        <Navbar />
-
-        <main className="flex-1 w-full">
-          <AppRoutes />
-        </main>
-
-        <Footer />
-        <ScrollToTopButton />
-        <Chatbot />
-      </div>
-    </>
-  );
-};
+      <Footer />
+      <ScrollToTopButton />
+      <Chatbot />
+    </div>
+  </>
+);
 
 export default function App() {
   useSmoothScroll();
 
   return (
     <ThemeProvider>
+      <CustomCursor />
       <Router>
         <RouteScrollReset />
         <AppShell />

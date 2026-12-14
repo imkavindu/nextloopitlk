@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ArrowRight, Loader2, Mail, MessageSquare } from 'lucide-react';
 import { COMPANY_INFO, CONTACT_SERVICE_OPTIONS } from '../data/corporate';
+import { useMagnetic } from '../hooks/useInteractions';
+import { InteractiveSurface } from './InteractiveSurface';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -15,6 +17,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
   const [status, setStatus] = useState<Status>('idle');
   const [feedback, setFeedback] = useState('');
   const [formStartedAt] = useState(() => Date.now());
+  const submitBtnRef = useMagnetic<HTMLButtonElement>(0.18);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -67,9 +70,14 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
   };
 
   return (
-    <div className="surface-card rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <InteractiveSurface
+      tilt={0}
+      scale={1}
+      accent="blue"
+      className="surface-card rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+    >
       {/* Left Semantic Corporate Panel */}
-      <div className="lg:col-span-4 p-7 sm:p-9 bg-[var(--bg-subtle)] border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] flex flex-col justify-between gap-8">
+      <div className="relative z-10 lg:col-span-4 p-7 sm:p-9 bg-[var(--bg-subtle)] border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] flex flex-col justify-between gap-8">
         <div className="space-y-3">
           <h3 className="font-editorial font-semibold text-2xl sm:text-3xl tracking-[-0.025em] text-[var(--text-primary)]">
             Start a conversation
@@ -117,7 +125,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
       </div>
 
       {/* Right Form Panel */}
-      <div className={`lg:col-span-8 bg-[var(--bg-surface)] ${compact ? 'p-6 sm:p-8' : 'p-6 sm:p-10'}`}>
+      <div className={`relative z-10 lg:col-span-8 bg-[var(--bg-surface)] ${compact ? 'p-6 sm:p-8' : 'p-6 sm:p-10'}`}>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5" noValidate>
           {/* Honeypot (hidden from humans) */}
           <div className="hidden" aria-hidden="true">
@@ -222,9 +230,11 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
               Handled under our Privacy Policy.
             </p>
             <button
+              ref={submitBtnRef}
               type="submit"
               disabled={status === 'loading'}
-              className="px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2 disabled:opacity-60 shrink-0"
+              data-cursor="SEND"
+              className="btn-editorial-primary group px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-95 inline-flex items-center justify-center gap-2 disabled:opacity-60 shrink-0"
             >
               {status === 'loading' ? (
                 <>
@@ -232,7 +242,8 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
                 </>
               ) : (
                 <>
-                  Submit inquiry <ArrowRight className="w-4 h-4" />
+                  Submit inquiry{' '}
+                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </>
               )}
             </button>
@@ -257,6 +268,6 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           )}
         </form>
       </div>
-    </div>
+    </InteractiveSurface>
   );
 };

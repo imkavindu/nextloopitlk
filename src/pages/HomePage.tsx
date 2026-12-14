@@ -1,5 +1,5 @@
 import { SEOHead } from '../components/SEOHead';
-import { ConceptBHero } from '../components/home/ConceptBHero';
+import { ConceptCHero } from '../components/home/ConceptCHero';
 import { CompanyIntroSection } from '../components/home/CompanyIntroSection';
 import { SolutionsStorySection } from '../components/home/SolutionsStorySection';
 import { ProductEcosystemSection } from '../components/home/ProductEcosystemSection';
@@ -13,13 +13,13 @@ export const HomePage = () => {
   return (
     <>
       <SEOHead
-        title="NextLoop IT (Pvt) Ltd | Engineering Digital Platforms With Lasting Craft"
+        title="NextLoop IT (Pvt) Ltd | Quietly Engineered Software for Ambitious Teams"
         description="NextLoop IT (Pvt) Ltd partners with businesses to build custom software, scalable web and e-commerce platforms, SaaS products, and practical AI systems."
         path="/"
       />
 
-      {/* Chapter 1: Approved Concept B Architectural Hero + Curtain Transition */}
-      <ConceptBHero />
+      {/* Chapter 1: Minimal Architectural Hero + Continuity Loop */}
+      <ConceptCHero />
 
       {/* Chapter 2: Editorial Company Introduction */}
       <CompanyIntroSection />

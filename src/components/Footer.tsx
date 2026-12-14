@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, Phone } from 'lucide-react';
 import { NextLoopLogo } from './NextLoopLogo';
-import { COMPANY_INFO, PRODUCTS } from '../data/corporate';
+import { COMPANY_INFO } from '../data/corporate';
+import { getPublishedProjects, getUpcomingPlatforms } from '../data/projects';
 
 export const Footer = () => {
+  const footerPlatforms = [...getPublishedProjects(), ...getUpcomingPlatforms()];
+
   return (
     <footer className="w-full relative z-20 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
       <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-20">
@@ -53,7 +56,7 @@ export const Footer = () => {
               </li>
               <li>
                 <Link to="/case-studies" className="hover:text-[var(--text-primary)] transition-colors">
-                  Selected Work
+                  Engineering Work
                 </Link>
               </li>
               <li>
@@ -66,11 +69,16 @@ export const Footer = () => {
 
           <div className="lg:col-span-3 space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">
-              Product Ecosystem
+              Ecosystem
             </h3>
             <ul className="space-y-2.5 text-sm text-[var(--text-muted)]">
-              {PRODUCTS.map((p) => (
-                <li key={p.slug}>
+              <li>
+                <Link to="/products" className="hover:text-[var(--text-primary)] transition-colors">
+                  Platform Overview
+                </Link>
+              </li>
+              {footerPlatforms.map((p) => (
+                <li key={p.id}>
                   <Link
                     to={`/products/${p.slug}`}
                     className="hover:text-[var(--text-primary)] transition-colors inline-flex items-center gap-2"
@@ -87,7 +95,7 @@ export const Footer = () => {
 
           <div className="lg:col-span-3 space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">
-              Platforms &amp; Legal
+              Publications &amp; Legal
             </h3>
             <ul className="space-y-2.5 text-sm text-[var(--text-muted)]">
               <li>

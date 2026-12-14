@@ -9,23 +9,24 @@
 
 /* ==========================================================================
    NextLoopIT Semantic Brand Design System
-   Derived directly from the original NextLoopIT logo:
-   Deep Navy (#06182F), Brand Blue (#078CE5), Brand Teal (#00B69B), Off-White (#F5F8FC)
+   Pure Dark Mode (#08090B) + Architectural Light Mode (#F5F8FC)
+   Brand Accents: Blue (#078CE5) & Teal (#00B69B)
    ========================================================================== */
 
 :root,
 :root.dark {
   color-scheme: dark;
-  --bg-canvas: #06182f;
-  --bg-surface: #0b2240;
-  --bg-elevated: #112d52;
-  --bg-subtle: #091d38;
-  --bg-nav: rgba(6, 24, 47, 0.86);
-  --bg-nav-pill: rgba(11, 34, 64, 0.9);
+  --bg-canvas: #08090b;
+  --bg-subtle: #0c0d10;
+  --bg-surface: #101114;
+  --bg-elevated: #15171b;
+  --bg-hover: #191b20;
+  --bg-nav: rgba(8, 9, 11, 0.86);
+  --bg-nav-pill: rgba(16, 17, 20, 0.92);
 
-  --text-primary: #f5f8fc;
-  --text-secondary: #bfd1e6;
-  --text-muted: #84a0bf;
+  --text-primary: #f5f5f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8b8d94;
 
   --accent-primary: #078ce5;
   --accent-primary-hover: #0677c4;
@@ -35,10 +36,20 @@
   --accent-teal-soft: rgba(0, 182, 155, 0.14);
   --accent-violet-soft: rgba(0, 182, 155, 0.14);
 
-  --border-subtle: rgba(191, 209, 230, 0.12);
-  --border-strong: rgba(191, 209, 230, 0.24);
-  --shadow-card: 0 22px 48px -24px rgba(2, 10, 24, 0.72);
-  --shadow-elevated: 0 28px 64px -20px rgba(2, 10, 24, 0.82);
+  --border-subtle: rgba(40, 43, 48, 0.72);
+  --border-strong: #282b30;
+  --shadow-card: 0 22px 48px -24px rgba(0, 0, 0, 0.78);
+  --shadow-elevated: 0 28px 64px -20px rgba(0, 0, 0, 0.88);
+
+  --spotlight-blue: rgba(7, 140, 229, 0.14);
+  --spotlight-teal: rgba(0, 182, 155, 0.11);
+  --border-glow-blue: rgba(7, 140, 229, 0.65);
+  --border-glow-teal: rgba(0, 182, 155, 0.55);
+
+  --cursor-dot: #f5f5f5;
+  --cursor-dot-glow: rgba(7, 140, 229, 0.75);
+  --cursor-ring-border: rgba(245, 245, 245, 0.34);
+  --cursor-label-color: #f5f5f5;
 }
 
 :root.light {
@@ -47,6 +58,7 @@
   --bg-surface: #ffffff;
   --bg-elevated: #eaf1f8;
   --bg-subtle: #edf3fa;
+  --bg-hover: #e5edf6;
   --bg-nav: rgba(245, 248, 252, 0.88);
   --bg-nav-pill: rgba(255, 255, 255, 0.94);
 
@@ -66,6 +78,16 @@
   --border-strong: rgba(6, 24, 47, 0.2);
   --shadow-card: 0 18px 40px -22px rgba(6, 24, 47, 0.14);
   --shadow-elevated: 0 26px 56px -20px rgba(6, 24, 47, 0.18);
+
+  --spotlight-blue: rgba(7, 140, 229, 0.09);
+  --spotlight-teal: rgba(0, 156, 132, 0.08);
+  --border-glow-blue: rgba(7, 140, 229, 0.48);
+  --border-glow-teal: rgba(0, 156, 132, 0.42);
+
+  --cursor-dot: #06182f;
+  --cursor-dot-glow: rgba(7, 140, 229, 0.35);
+  --cursor-ring-border: rgba(6, 24, 47, 0.34);
+  --cursor-label-color: #06182f;
 }
 
 /* ==========================================================================
@@ -111,8 +133,23 @@ body {
 }
 
 ::selection {
-  background: rgba(7, 140, 229, 0.25);
+  background: rgba(7, 140, 229, 0.28);
   color: var(--text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+}
+:root.dark ::-webkit-scrollbar-track {
+  background: #08090b;
+}
+:root.dark ::-webkit-scrollbar-thumb {
+  background: #282b30;
+  border-radius: 999px;
+  border: 2px solid #08090b;
+}
+:root.dark ::-webkit-scrollbar-thumb:hover {
+  background: #078ce5;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
@@ -123,7 +160,7 @@ body {
 }
 
 /* ==========================================================================
-   Semantic Surfaces & Typography
+   Semantic Surfaces, Mouse-Responsive Spotlights & Border Illumination
    ========================================================================== */
 
 .surface-card {
@@ -135,13 +172,64 @@ body {
 
 .surface-card-hover:hover {
   border-color: var(--border-strong);
+  background-color: var(--bg-hover);
 }
 
-.brand-gradient-text {
-  background-image: linear-gradient(120deg, #078ce5 0%, #00b69b 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.interactive-surface {
+  position: relative;
+  isolation: isolate;
+  transform-style: preserve-3d;
+  transition: border-color 0.3s ease, box-shadow 0.35s ease, background-color 0.3s ease;
+}
+
+.interactive-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    var(--surface-border-glow, var(--border-glow-blue)),
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.interactive-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 50%),
+    var(--surface-spotlight, var(--spotlight-blue)),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.interactive-surface[data-pointer-active='true']::before,
+.interactive-surface:hover::before,
+.interactive-surface[data-pointer-active='true']::after,
+.interactive-surface:hover::after {
+  opacity: 1;
+}
+
+.interactive-surface-teal {
+  --surface-border-glow: var(--border-glow-teal);
+  --surface-spotlight: var(--spotlight-teal);
 }
 
 .eyebrow {
@@ -155,7 +243,7 @@ body {
 }
 
 /* ==========================================================================
-   Buttons
+   Buttons & Interactive Links
    ========================================================================== */
 
 .btn-primary {
@@ -167,8 +255,8 @@ body {
 }
 
 .btn-primary:hover {
-  filter: brightness(1.05);
-  box-shadow: 0 14px 30px -10px rgba(7, 140, 229, 0.7);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 30px -10px rgba(7, 140, 229, 0.72);
 }
 
 .btn-secondary {
@@ -179,20 +267,120 @@ body {
 }
 
 .btn-secondary:hover {
-  background-color: var(--bg-elevated);
+  background-color: var(--bg-hover);
   border-color: var(--accent-primary);
+}
+
+.btn-editorial-primary {
+  position: relative;
+  overflow: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.3s ease;
+}
+
+.btn-editorial-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(7, 140, 229, 0.24), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-editorial-primary:hover::after {
+  left: 150%;
+}
+
+.btn-editorial-primary:hover {
+  box-shadow: 0 14px 32px -12px rgba(7, 140, 229, 0.35);
+}
+
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  height: 1.5px;
+  width: 100%;
+  background: linear-gradient(90deg, #078ce5, #00b69b);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline[aria-current='page']::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* ==========================================================================
+   Custom Magnetic Cursor
+   ========================================================================== */
+
+.cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 9999px;
+  translate: -50% -50%;
+  will-change: transform;
+}
+
+.cursor-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--cursor-dot);
+  box-shadow: 0 0 10px var(--cursor-dot-glow);
+}
+
+.cursor-ring {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--cursor-ring-border);
+  backdrop-filter: blur(2px) saturate(140%);
+  -webkit-backdrop-filter: blur(2px) saturate(140%);
+  display: grid;
+  place-items: center;
+}
+
+.cursor-label {
+  font-family: var(--font-display), sans-serif;
+  font-size: 4.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cursor-label-color);
+  opacity: 0;
+  white-space: nowrap;
+}
+
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
 }
 
 /* ==========================================================================
    Navbar & Scroll Progress
    ========================================================================== */
-
-.navbar-scrolled {
-  background: var(--bg-nav);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-bottom: 1px solid var(--border-subtle);
-}
 
 .scroll-progress {
   transform-origin: 0% 50%;
@@ -223,5 +411,14 @@ a:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: auto !important;
+  }
+
+  .cursor-layer {
+    display: none !important;
   }
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Search } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
+import { InteractiveSurface } from '../components/InteractiveSurface';
 import {
   ArticleCard,
   CategoryFilterBar,
@@ -86,7 +87,7 @@ export const InsightsPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="surface-card rounded-2xl p-8 sm:p-10 space-y-4">
+              <InteractiveSurface tilt={1.2} scale={1.003} className="surface-card rounded-2xl p-8 sm:p-10 space-y-4">
                 <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center">
                   <BookOpen className="w-5 h-5" />
                 </div>
@@ -103,7 +104,7 @@ export const InsightsPage = () => {
                     to="/products"
                     className="btn-secondary px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5"
                   >
-                    Explore Products <ArrowRight className="w-4 h-4" />
+                    Explore Platforms <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     to="/contact"
@@ -112,7 +113,7 @@ export const InsightsPage = () => {
                     Contact Editorial Team
                   </Link>
                 </div>
-              </div>
+              </InteractiveSurface>
             )}
           </div>
 

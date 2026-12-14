@@ -545,5 +545,5 @@ export const INSIGHT_EDITORIAL_TRACKS = [
   { num: '02', title: 'Technology News', desc: 'Human-reviewed industry briefings with strict source attribution.' },
   { num: '03', title: 'Software Development', desc: 'Architecture notes on React, TypeScript, APIs, WebGL, and security.' },
   { num: '04', title: 'Business Insights', desc: 'Practical perspectives on SaaS, e-commerce operations, and digital scaling.' },
-  { num: '05', title: 'Company Updates', desc: 'Product milestones across OmniDesk, SalonSync, NextLoop Studio, and Tools.' },
+  { num: '05', title: 'Company Updates', desc: 'Platform milestones across NextLoop Studio, NextLoop Tools, and engineering releases.' },
 ] as const;

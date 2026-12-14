@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useGsapContext } from '../../hooks/useGsap';
 import { gsap, prefersReducedMotion } from '../../lib/gsap';
 import { COMPANY_INFO } from '../../data/corporate';
+import { InteractiveSurface } from '../InteractiveSurface';
 
 const VERIFIED_FACTS = [
   { label: 'Entity', value: COMPANY_INFO.legalName },
@@ -21,14 +22,15 @@ export const CompanyIntroSection = () => {
     if (maskHeading) {
       gsap.fromTo(
         maskHeading,
-        { yPercent: 100 },
+        { yPercent: 36, opacity: 0.2 },
         {
           yPercent: 0,
+          opacity: 1,
           ease: 'none',
           scrollTrigger: {
             trigger: el,
-            start: 'top 86%',
-            end: 'top 44%',
+            start: 'top 92%',
+            end: 'top 52%',
             scrub: 0.6,
           },
         }
@@ -90,9 +92,8 @@ export const CompanyIntroSection = () => {
 
             <p className="text-base text-[var(--text-secondary)] leading-relaxed">
               {COMPANY_INFO.legalName} engineers custom software, scalable web and commerce
-              platforms, multi-tenant SaaS products, and practical AI automation. Because we operate
-              live software platforms alongside client work, every build is shaped by real-world
-              maintainability, security, and clarity.
+              platforms, multi-tenant SaaS systems, and practical AI automation. Every engagement is
+              shaped by long-term maintainability, security, and architectural clarity.
             </p>
 
             <dl className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
@@ -107,27 +108,33 @@ export const CompanyIntroSection = () => {
             <div>
               <Link
                 to="/company"
-                className="text-sm font-semibold text-[var(--text-primary)] border-b border-[var(--border-strong)] pb-0.5 hover:text-[#078CE5] hover:border-[#078CE5] transition-colors inline-flex items-center gap-1"
+                className="group text-sm font-semibold text-[var(--text-primary)] border-b border-[var(--border-strong)] pb-0.5 hover:text-[#078CE5] hover:border-[#078CE5] transition-colors inline-flex items-center gap-1"
               >
-                About NextLoop IT <ArrowUpRight className="w-4 h-4" />
+                About NextLoop IT{' '}
+                <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </div>
 
-          {/* Right Large Editorial Photograph with Masked Reveal */}
+          {/* Right Large Editorial Photograph with Interactive Surface & Masked Reveal */}
           <div className="lg:col-span-7">
-            <div
-              data-ci-frame
-              className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+            <InteractiveSurface
+              tilt={2}
+              scale={1.005}
+              accent="teal"
+              cursorMedia
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden"
             >
-              <img
-                data-ci-photo
-                src="/images/hero/editorial-craft.jpg"
-                alt="Hands working on a matte dark keyboard beside architectural wireframe sketches"
-                loading="lazy"
-                className="w-full h-full object-cover will-change-transform"
-              />
-            </div>
+              <div data-ci-frame className="aspect-[16/10] w-full overflow-hidden">
+                <img
+                  data-ci-photo
+                  src="/images/home/editorial-craft.jpg"
+                  alt="Hands working on a matte dark keyboard beside architectural wireframe sketches"
+                  loading="lazy"
+                  className="w-full h-full object-cover will-change-transform"
+                />
+              </div>
+            </InteractiveSurface>
           </div>
         </div>
       </div>

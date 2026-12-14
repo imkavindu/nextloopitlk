@@ -99,18 +99,18 @@ export const Chatbot = () => {
           role="dialog"
           aria-label="NextLoop IT Assistant"
         >
-          <div className="p-4 flex items-center justify-between bg-gradient-to-r from-[#078ce5] to-[#00b69b] text-white">
+          <div className="p-4 flex items-center justify-between bg-[var(--bg-elevated)] border-b border-[var(--border-strong)] text-[var(--text-primary)]">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-white/15 rounded-xl flex items-center justify-center">
+              <div className="w-9 h-9 bg-gradient-to-br from-[#078ce5] to-[#00b69b] rounded-xl flex items-center justify-center shrink-0">
                 <Bot className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className="text-white font-display font-semibold text-sm leading-tight">
+                <h3 className="text-[var(--text-primary)] font-display font-semibold text-sm leading-tight">
                   NextLoop Assistant
                 </h3>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 bg-emerald-300 rounded-full" />
-                  <span className="text-[10px] text-blue-100 uppercase font-semibold tracking-[0.16em]">
+                  <span className="w-1.5 h-1.5 bg-[#00b69b] rounded-full" />
+                  <span className="text-[10px] text-[var(--text-muted)] uppercase font-semibold tracking-[0.16em]">
                     Online
                   </span>
                 </div>
@@ -119,7 +119,7 @@ export const Chatbot = () => {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="text-white/80 hover:text-white transition-colors p-1 rounded-lg"
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1 rounded-lg"
               aria-label="Minimize chat"
             >
               <MinusCircle className="w-5 h-5" />

@@ -33,7 +33,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', next === 'dark' ? '#06182f' : '#f5f8fc');
+      meta.setAttribute('content', next === 'dark' ? '#08090b' : '#f5f8fc');
     }
 
     try {

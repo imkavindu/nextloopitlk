@@ -1,6 +1,7 @@
 import { useGsapContext } from '../../hooks/useGsap';
 import { gsap, prefersReducedMotion } from '../../lib/gsap';
 import { DEVELOPMENT_PROCESS } from '../../data/corporate';
+import { InteractiveSurface } from '../InteractiveSurface';
 
 export const DevelopmentProcessSection = () => {
   const scope = useGsapContext<HTMLElement>((_ctx, el) => {
@@ -48,7 +49,7 @@ export const DevelopmentProcessSection = () => {
     <section
       ref={scope}
       id="development-process"
-      className="relative bg-[var(--bg-canvas)] border-t border-[var(--border-subtle)] py-24 sm:py-32"
+      className="relative bg-[var(--bg-canvas)] border-t border-[var(--border-subtle)] py-24 sm:py-32 scroll-mt-20"
     >
       <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
@@ -73,12 +74,18 @@ export const DevelopmentProcessSection = () => {
           {/* Right Connected Architectural Stages */}
           <div className="lg:col-span-7">
             {DEVELOPMENT_PROCESS.map((stage) => (
-              <div key={stage.num} className="relative py-8 sm:py-10">
+              <InteractiveSurface
+                key={stage.num}
+                tilt={0}
+                scale={1}
+                accent="blue"
+                className="relative py-8 sm:py-10 px-4 -mx-4 rounded-xl"
+              >
                 <div
                   data-dp-rule
                   className="h-px w-full bg-[var(--border-subtle)] origin-left absolute top-0 left-0"
                 />
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                <div className="relative z-10 grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
                   <div className="sm:col-span-4 space-y-1">
                     <span className="text-xs font-medium text-[#078CE5]">
                       Stage {stage.num}
@@ -99,7 +106,7 @@ export const DevelopmentProcessSection = () => {
                     </ul>
                   </div>
                 </div>
-              </div>
+              </InteractiveSurface>
             ))}
             <div className="h-px w-full bg-[var(--border-subtle)]" />
           </div>
