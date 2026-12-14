@@ -1,13 +1,24 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { handlePublicRequest } from '../../server/lib/publicRouter.js';
 
+function extractSubPath(req: VercelRequest): string {
+  const rawRoute = req.query.route ?? req.query['...route'];
+  if (Array.isArray(rawRoute) && rawRoute.length > 0) {
+    return `/${rawRoute.join('/')}`;
+  }
+  if (typeof rawRoute === 'string' && rawRoute.trim()) {
+    return `/${rawRoute.replace(/^\/+/, '')}`;
+  }
+  const pathname = (req.url || '/').split('?')[0];
+  if (pathname.startsWith('/api/public')) {
+    const rest = pathname.slice('/api/public'.length);
+    return rest ? (rest.startsWith('/') ? rest : `/${rest}`) : '/';
+  }
+  return pathname.startsWith('/') ? pathname : `/${pathname}`;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const rawRoute = req.query.route;
-  const subPath = Array.isArray(rawRoute)
-    ? `/${rawRoute.join('/')}`
-    : typeof rawRoute === 'string'
-      ? `/${rawRoute}`
-      : '/';
+  const subPath = extractSubPath(req);
 
   const result = await handlePublicRequest({
     method: req.method || 'GET',
