@@ -86,11 +86,23 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "/api/public/sitemap.xml"
+      "destination": "/api/public/[...route]?route=sitemap.xml"
     },
     {
       "source": "/rss.xml",
-      "destination": "/api/public/rss.xml"
+      "destination": "/api/public/[...route]?route=rss.xml"
+    },
+    {
+      "source": "/api/admin/((?!media/upload$|\\[\\.\\.\\.route\\]$).*)",
+      "destination": "/api/admin/[...route]?route=$1"
+    },
+    {
+      "source": "/api/auth/((?!\\[\\.\\.\\.all\\]$).*)",
+      "destination": "/api/auth/[...all]"
+    },
+    {
+      "source": "/api/public/((?!\\[\\.\\.\\.route\\]$).*)",
+      "destination": "/api/public/[...route]?route=$1"
     },
     {
       "source": "/((?!api/|assets/|favicon\\.svg|robots\\.txt|sitemap\\.xml|rss\\.xml).*)",
