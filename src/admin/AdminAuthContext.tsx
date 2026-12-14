@@ -7,7 +7,7 @@ interface AdminAuthContextValue {
   loading: boolean;
   error: string | null;
   hasPermission: (perm: string) => boolean;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<StaffUser | null>;
   logout: () => Promise<void>;
 }
 
@@ -19,17 +19,19 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<StaffUser | null> => {
     setLoading(true);
     setError(null);
     try {
       const data = await fetchAdminMe();
       setUser(data.user);
       setPermissions(data.permissions || []);
+      return data.user;
     } catch (err) {
       setUser(null);
       setPermissions([]);
       setError(err instanceof Error ? err.message : 'Not authenticated');
+      return null;
     } finally {
       setLoading(false);
     }

@@ -24,7 +24,11 @@ export const AdminLoginPage = () => {
     setError('');
     try {
       await signInStaff(email.trim().toLowerCase(), password);
-      await refresh();
+      const staffUser = await refresh();
+      if (!staffUser) {
+        setError('Authentication succeeded, but the staff session could not be verified. Please refresh and try again.');
+        return;
+      }
       navigate('/admin', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid email or password.');
