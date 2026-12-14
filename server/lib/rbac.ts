@@ -101,14 +101,17 @@ export async function seedRolesAndPermissions(db: AppDatabase): Promise<void> {
         target: roles.id,
         set: { name: sql`excluded.name`, description: sql`excluded.description` },
       });
+  }
 
-    const perms = ROLE_PERMISSION_MAP[def.id];
-    for (const perm of perms) {
-      await db
-        .insert(rolePermissions)
-        .values({ roleId: def.id, permission: perm })
-        .onConflictDoNothing();
-    }
+  const allRolePermissions = ROLE_DEFINITIONS.flatMap((def) =>
+    ROLE_PERMISSION_MAP[def.id].map((permission) => ({
+      roleId: def.id,
+      permission,
+    }))
+  );
+
+  if (allRolePermissions.length > 0) {
+    await db.insert(rolePermissions).values(allRolePermissions).onConflictDoNothing();
   }
 }
 

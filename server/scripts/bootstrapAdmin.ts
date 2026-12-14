@@ -1,12 +1,68 @@
-import 'dotenv/config';
 import crypto from 'node:crypto';
+import path from 'node:path';
 import readline from 'node:readline/promises';
+import dotenv from 'dotenv';
 import { hashPassword } from 'better-auth/crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { closeDb, getDb } from '../db';
 import { accounts, projects, users, websiteSettings } from '../db/schema';
 import { seedRolesAndPermissions, writeAuditLog } from '../lib/rbac';
 import { PROJECT_REGISTRY } from '../../src/data/projects';
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+
+function redactConnectionStrings(text: string): string {
+  return text.replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi, 'postgresql://[REDACTED]');
+}
+
+function formatBootstrapError(err: unknown): string {
+  if (!err || typeof err !== 'object') return redactConnectionStrings(String(err));
+  const e = err as Record<string, unknown> & { cause?: Record<string, unknown> };
+  const parts: string[] = [];
+
+  if (typeof e.message === 'string' && e.message) {
+    parts.push(redactConnectionStrings(e.message));
+  }
+  if (typeof e.code === 'string' && e.code) {
+    parts.push(`code=${e.code}`);
+  }
+
+  const cause = e.cause;
+  if (cause && typeof cause === 'object') {
+    const cDetails: string[] = [];
+    if (typeof cause.code === 'string' && cause.code) cDetails.push(`sqlstate/code=${cause.code}`);
+    if (typeof cause.errno === 'number' || typeof cause.errno === 'string') {
+      cDetails.push(`errno=${cause.errno}`);
+    }
+    if (typeof cause.syscall === 'string' && cause.syscall) cDetails.push(`syscall=${cause.syscall}`);
+    if (typeof cause.message === 'string' && cause.message) {
+      cDetails.push(`cause=${redactConnectionStrings(cause.message)}`);
+    }
+    if (typeof cause.detail === 'string' && cause.detail) {
+      cDetails.push(`detail=${redactConnectionStrings(cause.detail)}`);
+    }
+    if (typeof cause.hint === 'string' && cause.hint) {
+      cDetails.push(`hint=${redactConnectionStrings(cause.hint)}`);
+    }
+    if (cDetails.length > 0) parts.push(`(${cDetails.join(', ')})`);
+
+    if (cause.code === '42P01') {
+      parts.push('Hint: Required tables are missing — run "npm run db:migrate" first.');
+    }
+  }
+
+  return parts.join(' ') || 'Unknown database error.';
+}
+
+function logSafeDatabaseTarget() {
+  const raw = process.env.DATABASE_URL?.trim();
+  if (!raw) {
+    throw new Error('DATABASE_URL is not configured in .env or environment.');
+  }
+  const parsed = new URL(raw);
+  const sslmode = parsed.searchParams.get('sslmode') || 'default';
+  console.log(`[bootstrap] Target DB: ${parsed.hostname}${parsed.pathname} (sslmode=${sslmode})`);
+}
 
 function promptMaskedPassword(label: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -23,20 +79,24 @@ function promptMaskedPassword(label: string): Promise<string> {
     stdin.setEncoding('utf8');
 
     let value = '';
+    const cleanup = () => {
+      try {
+        stdin.setRawMode(prevRaw);
+      } catch {}
+      stdin.pause();
+      stdin.removeListener('data', onData);
+    };
+
     const onData = (ch: string) => {
       for (const char of ch) {
         if (char === '\r' || char === '\n') {
-          stdin.setRawMode(prevRaw);
-          stdin.pause();
-          stdin.removeListener('data', onData);
+          cleanup();
           process.stdout.write('\n');
           resolve(value);
           return;
         }
         if (char === '\u0003') {
-          stdin.setRawMode(prevRaw);
-          stdin.pause();
-          stdin.removeListener('data', onData);
+          cleanup();
           process.stdout.write('\n');
           reject(new Error('Cancelled by user.'));
           return;
@@ -113,7 +173,11 @@ async function resolveBootstrapInputs(): Promise<{
 }
 
 async function bootstrap() {
+  logSafeDatabaseTarget();
   const db = getDb();
+
+  // Warm up connection & verify target schema connectivity first
+  await db.execute(sql`SELECT 1`);
 
   // 1. Idempotently seed RBAC roles & permissions
   await seedRolesAndPermissions(db);
@@ -225,7 +289,7 @@ async function bootstrap() {
 
 bootstrap()
   .catch((err) => {
-    console.error('Bootstrap failed:', err instanceof Error ? err.message : err);
+    console.error('Bootstrap failed:', formatBootstrapError(err));
     process.exitCode = 1;
   })
   .finally(async () => {

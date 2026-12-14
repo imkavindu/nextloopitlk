@@ -39,7 +39,8 @@ export function getDb(): AppDatabase {
       connectionString: url,
       max: process.env.VERCEL ? 3 : 10,
       idleTimeoutMillis: 15000,
-      connectionTimeoutMillis: 8000,
+      connectionTimeoutMillis: process.env.VERCEL ? 12000 : 25000,
+      keepAlive: true,
     });
     dbInstance = drizzle(poolInstance, { schema });
   }
