@@ -75,6 +75,9 @@ const AdminSettingsPage = lazy(() =>
 const AdminMediaPage = lazy(() =>
   import('./pages/admin/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage }))
 );
+const AdminNewsPage = lazy(() =>
+  import('./pages/admin/AdminNewsPage').then((m) => ({ default: m.AdminNewsPage }))
+);
 const AdminUsersPage = lazy(() =>
   import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
 );
@@ -159,17 +162,7 @@ const AppShell = () => {
             <Route path="/admin/categories" element={<AdminPostsPage initialTab="categories" />} />
             <Route path="/admin/projects" element={<AdminProjectsPage />} />
             <Route path="/admin/media" element={<AdminMediaPage />} />
-            <Route
-              path="/admin/news"
-              element={
-                <AdminSectionPlaceholder
-                  title="Tech News Queue"
-                  permission="news:read"
-                  stageLabel="Scheduled for Phase 04D"
-                  description="News sources, RSS feed registry, deduplication checks, and human approval queue for conversion to Insights drafts."
-                />
-              }
-            />
+            <Route path="/admin/news" element={<AdminNewsPage />} />
             <Route path="/admin/inquiries" element={<AdminInquiriesPage />} />
             <Route
               path="/admin/audit-logs"

@@ -165,6 +165,43 @@ export interface MediaReferences {
   projects: Array<{ id: string; name: string; slug: string }>;
 }
 
+export type NewsReviewStatus = 'pending' | 'approved' | 'rejected' | 'duplicate' | 'converted';
+
+export interface NewsSourceRecord {
+  id: string;
+  name: string;
+  type: string;
+  feedUrl: string;
+  websiteUrl: string | null;
+  licenseNotes: string;
+  attributionRequired: boolean;
+  isActive: boolean;
+  lastFetchedAt: string | null;
+  importCount?: number;
+  createdAt: string;
+}
+
+export interface NewsImportRecord {
+  id: string;
+  sourceId: string | null;
+  sourceName: string | null;
+  attributionRequired: boolean | null;
+  licenseNotes: string | null;
+  sourceUrl: string;
+  contentHash: string;
+  title: string;
+  summary: string;
+  aiSummary: string | null;
+  rawExcerpt: string | null;
+  authorName: string | null;
+  publishedAt: string | null;
+  reviewStatus: NewsReviewStatus | string;
+  convertedPostId: string | null;
+  reviewerName: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly data?: Record<string, unknown>;
@@ -506,5 +543,102 @@ export async function updateMedia(
 export async function deleteMedia(id: string, force = false): Promise<{ deleted: boolean }> {
   return apiJson(`/api/admin/media/${encodeURIComponent(id)}${force ? '?force=true' : ''}`, {
     method: 'DELETE',
+  });
+}
+
+// Tech News Management Foundation
+export async function fetchNewsSources(): Promise<{ sources: NewsSourceRecord[] }> {
+  return apiJson('/api/admin/news/sources');
+}
+
+export async function createNewsSource(payload: {
+  name: string;
+  type?: string;
+  feedUrl: string;
+  websiteUrl?: string | null;
+  licenseNotes?: string;
+  attributionRequired?: boolean;
+  isActive?: boolean;
+}): Promise<{ source: NewsSourceRecord }> {
+  return apiJson('/api/admin/news/sources', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function updateNewsSource(
+  id: string,
+  payload: Partial<{
+    name: string;
+    licenseNotes: string;
+    attributionRequired: boolean;
+    isActive: boolean;
+  }>
+): Promise<{ source: NewsSourceRecord }> {
+  return apiJson(`/api/admin/news/sources/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteNewsSource(id: string): Promise<void> {
+  await apiJson(`/api/admin/news/sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function fetchNewsFeedNow(
+  sourceId: string
+): Promise<{ scanned: number; importedCount: number; duplicateCount: number }> {
+  return apiJson(`/api/admin/news/sources/${encodeURIComponent(sourceId)}/fetch`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function fetchNewsImports(params?: {
+  status?: string;
+  sourceId?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+}): Promise<{ imports: NewsImportRecord[]; page: number; limit: number; total: number }> {
+  const qs = new URLSearchParams();
+  if (params?.status && params.status !== 'all') qs.set('status', params.status);
+  if (params?.sourceId) qs.set('sourceId', params.sourceId);
+  if (params?.q) qs.set('q', params.q);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString();
+  return apiJson(`/api/admin/news/imports${query ? `?${query}` : ''}`);
+}
+
+export async function queueManualNewsImport(payload: {
+  sourceId?: string | null;
+  sourceUrl: string;
+  title: string;
+  rawExcerpt?: string;
+  summary?: string;
+  aiSummary?: string | null;
+}): Promise<{ import: NewsImportRecord }> {
+  return apiJson('/api/admin/news/imports/manual', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function reviewNewsImport(
+  id: string,
+  payload: {
+    reviewStatus?: 'pending' | 'approved' | 'rejected' | 'duplicate';
+    summary?: string;
+    aiSummary?: string | null;
+  }
+): Promise<{ import: NewsImportRecord }> {
+  return apiJson(`/api/admin/news/imports/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function convertNewsImportToDraft(id: string): Promise<{ post: BlogPostRecord }> {
+  return apiJson(`/api/admin/news/imports/${encodeURIComponent(id)}/convert`, {
+    method: 'POST',
+    body: JSON.stringify({}),
   });
 }

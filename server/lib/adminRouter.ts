@@ -28,6 +28,7 @@ import { handlePostsRoutes } from './admin/postsHandler';
 import { handleProjectsRoutes } from './admin/projectsHandler';
 import { handleInquiriesAndSettingsRoutes } from './admin/inquiriesSettingsHandler';
 import { handleMediaRoutes } from './admin/mediaHandler';
+import { handleNewsRoutes } from './admin/newsHandler';
 import { publishDueScheduledPosts } from './scheduler';
 
 export interface AdminRequestInput {
@@ -575,15 +576,17 @@ export async function handleAdminRequest(req: AdminRequestInput): Promise<Handle
     });
     if (mediaRes) return mediaRes;
 
-    if (cleanPath === '/news' || cleanPath.startsWith('/news/')) {
-      const perm: Permission = method === 'GET' ? 'news:read' : 'news:manage';
-      const denied = requirePerm(perm);
-      if (denied) return denied;
-      return {
-        status: 501,
-        body: { error: 'Tech news management endpoints will be enabled in Phase 04D.' },
-      };
-    }
+    // Tech News Management Foundation (SSRF-safe RSS ingestion, dedup, human review queue)
+    const newsRes = await handleNewsRoutes({
+      db,
+      staff: staff.user,
+      method,
+      cleanPath,
+      query: req.query,
+      body: req.body,
+      clientIp: req.clientIp,
+    });
+    if (newsRes) return newsRes;
 
     return { status: 404, body: { error: 'Admin endpoint not found.' } };
   } catch (err) {
