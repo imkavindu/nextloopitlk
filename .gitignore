@@ -27,3 +27,4 @@ public/uploads/
 *.njsproj
 *.sln
 *.sw?
+.neon
