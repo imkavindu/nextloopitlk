@@ -1,90 +1,128 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
-
+import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Chatbot } from './components/Chatbot';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
-import { CustomCursor } from './components/CustomCursor';
-import { LiquidCanvas } from './components/LiquidCanvas';
-import { NoiseOverlay } from './components/NoiseOverlay';
-
-import { Hero } from './sections/Hero';
-import { Services } from './sections/Services';
-import { Portfolio } from './sections/Portfolio';
-import { About } from './sections/About';
-import { RiskReversal } from './sections/RiskReversal';
-import { Contact } from './sections/Contact';
-import { PrivacyPolicy } from './pages/PrivacyPolicy';
-
+import { HomePage } from './pages/HomePage';
 import { ScrollTrigger } from './lib/gsap';
 import { getLenis } from './lib/lenis';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
-import { useGlobalSoundFx } from './hooks/useSound';
 
-/** Resets scroll position on route change and refreshes ScrollTrigger. */
+// Route-level code splitting keeps the initial homepage bundle lean.
+const CompanyPage = lazy(() =>
+  import('./pages/CompanyPage').then((m) => ({ default: m.CompanyPage }))
+);
+const SolutionsPage = lazy(() =>
+  import('./pages/SolutionsPage').then((m) => ({ default: m.SolutionsPage }))
+);
+const ProductsPage = lazy(() =>
+  import('./pages/ProductsPage').then((m) => ({ default: m.ProductsPage }))
+);
+const ProductDetailPage = lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const CaseStudiesPage = lazy(() =>
+  import('./pages/CaseStudiesPage').then((m) => ({ default: m.CaseStudiesPage }))
+);
+const InsightsPage = lazy(() =>
+  import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage }))
+);
+const InsightDetailPage = lazy(() =>
+  import('./pages/InsightDetailPage').then((m) => ({ default: m.InsightDetailPage }))
+);
+const ToolsPage = lazy(() =>
+  import('./pages/ToolsPage').then((m) => ({ default: m.ToolsPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPolicy = lazy(() =>
+  import('./pages/PrivacyPolicy').then((m) => ({ default: m.PrivacyPolicy }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+
 const RouteScrollReset = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    // Jump instantly — an animated scroll on navigation feels broken.
+    if (hash) {
+      const target = document.querySelector(hash);
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto' });
+        ScrollTrigger.refresh();
+        return;
+      }
+    }
+
     const lenis = getLenis();
     if (lenis) {
       lenis.scrollTo(0, { immediate: true });
     } else {
       window.scrollTo(0, 0);
     }
-
-    // Layout changed — let ScrollTrigger recalculate all start/end positions.
     ScrollTrigger.refresh();
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return null;
 };
 
-const Home = () => (
-  <>
-    <Hero />
-    <Services />
-    <Portfolio />
-    <About />
-    <RiskReversal />
-    <Contact />
-  </>
+const PageFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center pt-28">
+    <span className="text-xs font-mono uppercase tracking-[0.18em] text-[var(--text-muted)]">
+      Loading...
+    </span>
+  </div>
 );
 
 export default function App() {
-  // Lenis + ScrollTrigger sync, torn down on unmount.
   useSmoothScroll();
 
-  // Delegated hover/click sounds for every interactive element.
-  useGlobalSoundFx();
-
   return (
-    <Router>
-      <RouteScrollReset />
+    <ThemeProvider>
+      <Router>
+        <RouteScrollReset />
 
-      {/* Background WebGL layer — behind everything, never interactive. */}
-      <LiquidCanvas />
+        <div className="min-h-screen flex flex-col relative z-10">
+          <Navbar />
 
-      <div className="min-h-screen flex flex-col selection:bg-blue-500/30 relative z-10">
-        <Navbar />
+          <main className="flex-1 w-full">
+            <Suspense fallback={<PageFallback />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/company" element={<CompanyPage />} />
+                <Route path="/about" element={<CompanyPage />} />
+                <Route path="/solutions" element={<SolutionsPage />} />
+                <Route path="/services" element={<SolutionsPage />} />
+                <Route path="/products" element={<ProductsPage />} />
+                <Route path="/products/:slug" element={<ProductDetailPage />} />
+                <Route path="/case-studies" element={<CaseStudiesPage />} />
+                <Route path="/portfolio" element={<CaseStudiesPage />} />
+                <Route path="/insights" element={<InsightsPage />} />
+                <Route path="/insights/:slug" element={<InsightDetailPage />} />
+                <Route path="/blog" element={<InsightsPage />} />
+                <Route path="/blog/:slug" element={<InsightDetailPage />} />
+                <Route path="/tools" element={<ToolsPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/terms-and-conditions" element={<TermsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
+          </main>
 
-        <main className="flex-1 w-full relative z-10">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-          </Routes>
-        </main>
-
-        <Footer />
-        <ScrollToTopButton />
-        <Chatbot />
-      </div>
-
-      {/* Overlays sit above content but below the cursor. */}
-      <NoiseOverlay />
-      <CustomCursor />
-    </Router>
+          <Footer />
+          <ScrollToTopButton />
+          <Chatbot />
+        </div>
+      </Router>
+    </ThemeProvider>
   );
 }

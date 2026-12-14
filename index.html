@@ -1,14 +1,84 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>NextLoop IT | Innovating Your Digital Journey</title>
+    <title>NextLoop IT (Pvt) Ltd | Engineering the Next Digital Era</title>
+    <meta
+      name="description"
+      content="NextLoop IT (Pvt) Ltd is a Sri Lanka-based technology company building custom software, scalable digital platforms, SaaS products, and AI-powered business solutions."
+    />
+    <link rel="canonical" href="https://www.nextloopit.com/" />
+    <meta name="theme-color" content="#070a12" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NextLoop IT (Pvt) Ltd" />
+    <meta property="og:title" content="NextLoop IT (Pvt) Ltd | Engineering the Next Digital Era" />
+    <meta
+      property="og:description"
+      content="We build intelligent software, scalable digital platforms, and AI-powered solutions that help businesses move forward."
+    />
+    <meta property="og:url" content="https://www.nextloopit.com/" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@NextloopIT" />
+    <meta name="twitter:title" content="NextLoop IT (Pvt) Ltd | Engineering the Next Digital Era" />
+    <meta
+      name="twitter:description"
+      content="We build intelligent software, scalable digital platforms, and AI-powered solutions that help businesses move forward."
+    />
+
+    <!-- Non-blocking Google Fonts with preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Verified Organization Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "NextLoop IT (Pvt) Ltd",
+        "alternateName": "NextLoop IT",
+        "url": "https://www.nextloopit.com/",
+        "logo": "https://www.nextloopit.com/favicon.svg",
+        "foundingDate": "2026-04-06",
+        "email": "hello@nextloopit.com",
+        "telephone": "+94788920777",
+        "address": {
+          "@type": "PostalAddress",
+          "addressCountry": "LK"
+        },
+        "sameAs": [
+          "https://web.facebook.com/nextloopit",
+          "https://x.com/NextloopIT",
+          "https://www.linkedin.com/company/nextloopit/"
+        ]
+      }
+    </script>
+
+    <!-- Prevent theme flash before React mounts -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('nl-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(theme);
+          root.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

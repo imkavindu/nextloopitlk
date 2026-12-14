@@ -1,217 +1,282 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Code2, Menu, X } from 'lucide-react';
-import { gsap, EASE, prefersReducedMotion } from '../lib/gsap';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ArrowRight, ChevronDown, Code2, Menu, Moon, Sun, X } from 'lucide-react';
+import { gsap } from '../lib/gsap';
+import { useTheme } from '../context/ThemeContext';
+import { PRODUCTS } from '../data/corporate';
 
-
-import { scrollTo } from '../lib/lenis';
-import { SoundToggle } from './SoundToggle';
-
-
-const NAV_ITEMS = ['Services', 'Portfolio', 'About', 'Contact'] as const;
+const PRIMARY_LINKS = [
+  { label: 'Home', to: '/' },
+  { label: 'Company', to: '/company' },
+  { label: 'Solutions', to: '/solutions' },
+  { label: 'Case Studies', to: '/case-studies' },
+  { label: 'Insights', to: '/insights' },
+  { label: 'Free Tools', to: '/tools' },
+  { label: 'Contact', to: '/contact' },
+] as const;
 
 export const Navbar = () => {
+  const { theme, toggleTheme } = useTheme();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isProductsOpen, setIsProductsOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
-
-  const navRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Backdrop blur toggle on scroll.
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    setIsMobileOpen(false);
+    setIsProductsOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 16);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close mobile menu when resizing up to desktop.
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 768) setIsMobileMenuOpen(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsProductsOpen(false);
+        setIsMobileOpen(false);
+      }
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const onClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsProductsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
   }, []);
 
-  // Entrance animation + scroll progress bar, all inside a gsap.context().
   useEffect(() => {
+    if (!progressRef.current) return;
     const ctx = gsap.context(() => {
-      if (!prefersReducedMotion()) {
-        gsap.from('[data-nav-item]', {
-          opacity: 0,
-          y: -18,
-          duration: 0.7,
-          ease: EASE.out,
-          stagger: 0.07,
-          delay: 0.15,
-        });
-      }
-
-      if (progressRef.current) {
-        gsap.to(progressRef.current, {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: document.documentElement,
-            start: 'top top',
-            end: 'bottom bottom',
-            scrub: 0.3,
-          },
-        });
-      }
-    }, navRef);
-
+      gsap.to(progressRef.current, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.documentElement,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.25,
+        },
+      });
+    });
     return () => ctx.revert();
-  }, []);
+  }, [location.pathname]);
 
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (location.pathname !== '/') {
-      e.preventDefault();
-      navigate('/' + href);
-      return;
-    }
-
-    // Smooth in-page scroll via Lenis, offset for the fixed navbar.
-    const target = document.querySelector(href);
-    if (target) {
-      e.preventDefault();
-      scrollTo(href, { offset: -80 });
-    }
-
-  };
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `text-sm font-medium transition-colors ${
+      isActive
+        ? 'text-[var(--accent-primary)]'
+        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+    }`;
 
   return (
-    <>
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#05070d]/80 backdrop-blur-sm z-40 md:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-
-      <nav
-        ref={navRef}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          isScrolled || isMobileMenuOpen ? 'navbar-active py-3' : 'bg-transparent py-5 sm:py-6'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
-          <Link
-            data-nav-item
-            to="/"
-            className="flex items-center gap-2.5 cursor-pointer group"
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/30 transition-transform duration-500 group-hover:rotate-[8deg]">
-              <Code2 className="text-white w-5 h-5" />
-              <span className="absolute inset-0 rounded-xl bg-blue-400/40 blur-lg -z-10" />
-            </div>
-            <span className="text-xl sm:text-2xl font-display font-extrabold tracking-tight text-white">
-              NextLoop<span className="text-gradient">IT</span>
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled || isMobileOpen ? 'navbar-scrolled py-3' : 'bg-transparent py-4'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+        <Link to="/" className="flex items-center gap-2.5 shrink-0 group" aria-label="NextLoop IT Home">
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#6d28d9] flex items-center justify-center shadow-sm">
+            <Code2 className="text-white w-5 h-5" />
+          </div>
+          <div className="leading-none">
+            <span className="text-lg font-display font-bold tracking-tight text-[var(--text-primary)] block">
+              NextLoop <span className="text-accent-gradient">IT</span>
             </span>
+            <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-[var(--text-muted)] hidden sm:block">
+              (Pvt) Ltd
+            </span>
+          </div>
+        </Link>
+
+        {/* Desktop Navigation */}
+        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-6">
+          <NavLink to="/" end className={linkClass}>
+            Home
+          </NavLink>
+          <NavLink to="/company" className={linkClass}>
+            Company
+          </NavLink>
+          <NavLink to="/solutions" className={linkClass}>
+            Solutions
+          </NavLink>
+
+          {/* Accessible Products Dropdown */}
+          <div ref={dropdownRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsProductsOpen((prev) => !prev)}
+              aria-expanded={isProductsOpen}
+              aria-haspopup="menu"
+              className={`inline-flex items-center gap-1 text-sm font-medium transition-colors ${
+                location.pathname.startsWith('/products')
+                  ? 'text-[var(--accent-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Products
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isProductsOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isProductsOpen && (
+              <div
+                role="menu"
+                className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-[440px] rounded-2xl surface-card p-3 shadow-2xl border border-[var(--border-strong)]"
+              >
+                <div className="grid grid-cols-1 gap-1">
+                  {PRODUCTS.map((product) => (
+                    <Link
+                      key={product.slug}
+                      role="menuitem"
+                      to={`/products/${product.slug}`}
+                      className="flex items-start justify-between gap-3 p-2.5 rounded-xl hover:bg-[var(--bg-elevated)] transition-colors"
+                    >
+                      <div>
+                        <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                          {product.name}
+                          <span
+                            className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                              product.status === 'live'
+                                ? 'bg-emerald-500/15 text-emerald-500'
+                                : 'bg-[var(--accent-violet-soft)] text-[var(--accent-secondary)]'
+                            }`}
+                          >
+                            {product.status === 'live' ? 'Live' : 'Upcoming'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-1">
+                          {product.tagline}
+                        </p>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-[var(--text-muted)] shrink-0 mt-1" />
+                    </Link>
+                  ))}
+                </div>
+                <div className="mt-2 pt-2 border-t border-[var(--border-subtle)] px-2">
+                  <Link
+                    to="/products"
+                    className="text-xs font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
+                  >
+                    Explore full product ecosystem <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <NavLink to="/case-studies" className={linkClass}>
+            Case Studies
+          </NavLink>
+          <NavLink to="/insights" className={linkClass}>
+            Insights
+          </NavLink>
+          <NavLink to="/tools" className={linkClass}>
+            Free Tools
+          </NavLink>
+          <NavLink to="/contact" className={linkClass}>
+            Contact
+          </NavLink>
+        </nav>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="w-9 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          <Link
+            to="/contact"
+            className="hidden sm:inline-flex items-center gap-1.5 btn-primary px-4 py-2 rounded-lg text-sm font-semibold"
+          >
+            Book Consultation
           </Link>
 
-          <div className="hidden md:flex items-center gap-9">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item}
-                data-nav-item
-                href={`#${item.toLowerCase()}`}
-                className="nav-link text-sm font-medium text-slate-300 hover:text-white"
-                onClick={(e) => handleNavClick(e, `#${item.toLowerCase()}`)}
-              >
-                {item}
-              </a>
-            ))}
-
-            <a
-              data-nav-item
-              data-cursor="Let's talk"
-              href="#contact"
-              className="btn-primary px-5 py-2.5 rounded-full text-sm font-bold active:scale-95"
-              onClick={(e) => handleNavClick(e, '#contact')}
-            >
-              Get a Free Quote
-            </a>
-
-            <span data-nav-item>
-              <SoundToggle />
-            </span>
-          </div>
-
-          {/* Sound toggle stays reachable on mobile, outside the burger menu. */}
-          <div className="flex items-center gap-2 md:hidden">
-            <SoundToggle />
-
-            <button
-              data-nav-item
-              className="text-white w-10 h-10 flex items-center justify-center rounded-xl glass"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Toggle navigation menu"
-              aria-expanded={isMobileMenuOpen}
-            >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-
+          <button
+            type="button"
+            onClick={() => setIsMobileOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={isMobileOpen}
+            className="lg:hidden w-9 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] flex items-center justify-center"
+          >
+            {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
+      </div>
 
-        {/* Scroll progress indicator */}
-        <div
-          ref={progressRef}
-          aria-hidden
-          className={`scroll-progress absolute bottom-0 left-0 h-[2px] w-full scale-x-0 transition-opacity duration-300 ${
-            isScrolled ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
+      {/* Scroll Progress Bar */}
+      <div
+        ref={progressRef}
+        aria-hidden
+        className={`scroll-progress absolute bottom-0 left-0 h-[2px] w-full scale-x-0 transition-opacity duration-200 ${
+          isScrolled ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
 
-        <AnimatePresence>
-          {isMobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.98 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="absolute top-full left-4 right-4 mt-2 p-5 flex flex-col gap-2 md:hidden rounded-2xl mobile-dropdown-panel z-50 max-h-[80vh] overflow-y-auto"
-            >
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item}
-                  href={`#${item.toLowerCase()}`}
-                  className="text-base font-semibold py-3 px-4 rounded-xl flex items-center justify-between"
-                  onClick={(e) => {
-                    setIsMobileMenuOpen(false);
-                    handleNavClick(e, `#${item.toLowerCase()}`);
-                  }}
-                >
-                  <span>{item}</span>
-                  <ArrowRight className="w-4 h-4 opacity-60" />
-                </a>
-              ))}
-              <a
-                href="#contact"
-                className="btn-primary py-3.5 px-4 rounded-xl text-center font-bold mt-2 active:scale-[0.98]"
-                onClick={(e) => {
-                  setIsMobileMenuOpen(false);
-                  handleNavClick(e, '#contact');
-                }}
+      {/* Mobile Drawer */}
+      {isMobileOpen && (
+        <div className="lg:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 shadow-2xl max-h-[82vh] overflow-y-auto">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            {PRIMARY_LINKS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  `px-3 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between ${
+                    isActive
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                  }`
+                }
               >
-                Get a Free Quote
-              </a>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </nav>
-    </>
+                <span>{item.label}</span>
+                <ArrowRight className="w-4 h-4 opacity-50" />
+              </NavLink>
+            ))}
+            <NavLink
+              to="/products"
+              className={({ isActive }) =>
+                `px-3 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between ${
+                  isActive
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                }`
+              }
+            >
+              <span>Products</span>
+              <ArrowRight className="w-4 h-4 opacity-50" />
+            </NavLink>
+            <Link
+              to="/contact"
+              className="btn-primary mt-3 py-2.5 px-4 rounded-lg text-sm font-semibold text-center"
+            >
+              Schedule a Consultation
+            </Link>
+          </nav>
+        </div>
+      )}
+    </header>
   );
 };
