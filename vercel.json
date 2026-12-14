@@ -1,4 +1,13 @@
 {
+  "regions": [
+    "sin1"
+  ],
+  "crons": [
+    {
+      "path": "/api/admin/cron/publish-scheduled",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
