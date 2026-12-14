@@ -17,13 +17,15 @@ export const Navbar = () => {
   const progressRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
 
+  const isHome = location.pathname === '/';
+
   useEffect(() => {
     setIsMobileOpen(false);
     setOpenMenu(null);
   }, [location.pathname]);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 18);
+    const onScroll = () => setIsScrolled(window.scrollY > 32);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -67,40 +69,39 @@ export const Navbar = () => {
   }, [location.pathname]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+    `text-[14px] font-medium transition-colors ${
       isActive
-        ? 'text-[var(--accent-primary)] bg-[var(--accent-soft)]'
-        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+        ? 'text-[var(--text-primary)]'
+        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
     }`;
+
+  const solidHeader = !isHome || isScrolled || isMobileOpen || Boolean(openMenu);
 
   return (
     <header
       ref={navRef}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 ${
-        isScrolled || isMobileOpen || openMenu
-          ? 'navbar-scrolled py-3'
-          : 'bg-transparent py-4'
+      className={`fixed top-0 left-0 right-0 z-50 border-b transition-colors duration-300 ${
+        solidHeader
+          ? 'bg-[var(--bg-canvas)]/92 backdrop-blur-md border-[var(--border-subtle)]'
+          : 'bg-transparent border-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 h-18 sm:h-20 flex items-center justify-between gap-6">
         <Link to="/" aria-label="NextLoop IT Home" className="shrink-0">
           <NextLoopLogo size="md" />
         </Link>
 
-        {/* Centered Clean Floating Navigation Bar */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[var(--bg-nav-pill)] border border-[var(--border-subtle)]"
-        >
+        {/* Clean Spacious Horizontal Links */}
+        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-8">
           <button
             type="button"
             onClick={() => setOpenMenu((prev) => (prev === 'solutions' ? null : 'solutions'))}
             aria-expanded={openMenu === 'solutions'}
             aria-haspopup="menu"
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 text-[14px] font-medium transition-colors ${
               openMenu === 'solutions' || location.pathname.startsWith('/solutions')
-                ? 'text-[var(--accent-primary)] bg-[var(--accent-soft)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+                ? 'text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             Solutions
@@ -116,10 +117,10 @@ export const Navbar = () => {
             onClick={() => setOpenMenu((prev) => (prev === 'products' ? null : 'products'))}
             aria-expanded={openMenu === 'products'}
             aria-haspopup="menu"
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 text-[14px] font-medium transition-colors ${
               openMenu === 'products' || location.pathname.startsWith('/products')
-                ? 'text-[var(--accent-primary)] bg-[var(--accent-soft)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+                ? 'text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             Products
@@ -131,7 +132,7 @@ export const Navbar = () => {
           </button>
 
           <NavLink to="/case-studies" className={linkClass}>
-            Case Studies
+            Work
           </NavLink>
           <NavLink to="/insights" className={linkClass}>
             Insights
@@ -145,23 +146,22 @@ export const Navbar = () => {
         </nav>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="w-9 h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
+            className="w-9 h-9 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
           <Link
             to="/contact"
-            className="hidden md:inline-flex items-center gap-1.5 btn-primary px-4 py-2 rounded-xl text-sm font-semibold"
+            className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[13px] font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 transition-opacity"
           >
-            Start a Project
-            <ArrowRight className="w-4 h-4" />
+            Contact us
           </Link>
 
           <button
@@ -169,29 +169,26 @@ export const Navbar = () => {
             onClick={() => setIsMobileOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
             aria-expanded={isMobileOpen}
-            className="lg:hidden w-9 h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] flex items-center justify-center"
+            className="lg:hidden w-9 h-9 rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center"
           >
-            {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {isMobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Desktop Mega Dropdown */}
+      {/* Desktop Architectural Dropdown */}
       {openMenu && (
-        <div
-          role="menu"
-          className="hidden lg:block max-w-5xl mx-auto mt-3 px-4"
-        >
-          <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl p-6">
+        <div role="menu" className="hidden lg:block max-w-5xl mx-auto px-5 pb-4">
+          <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl p-6">
             {openMenu === 'solutions' ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <span className="text-xs font-semibold text-[var(--text-muted)]">
-                    Technology Solutions &amp; Engineering Services
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
+                    Engineering Practices
                   </span>
                   <Link
                     to="/solutions"
-                    className="text-xs font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-semibold text-[#078CE5] hover:underline inline-flex items-center gap-1"
                   >
                     View all solutions <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -202,15 +199,10 @@ export const Navbar = () => {
                       key={sol.id}
                       role="menuitem"
                       to={`/solutions#${sol.id}`}
-                      className="p-3.5 rounded-xl hover:bg-[var(--bg-elevated)] transition-colors group"
+                      className="p-3.5 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors group"
                     >
-                      <div className="flex items-center gap-2.5 mb-1.5">
-                        <div className="w-8 h-8 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
-                          <sol.icon className="w-4 h-4" />
-                        </div>
-                        <span className="font-display font-semibold text-sm text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-                          {sol.shortTitle}
-                        </span>
+                      <div className="font-editorial font-semibold text-sm text-[var(--text-primary)] group-hover:text-[#078CE5] transition-colors mb-1">
+                        {sol.shortTitle}
                       </div>
                       <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
                         {sol.summary}
@@ -222,12 +214,12 @@ export const Navbar = () => {
             ) : (
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <span className="text-xs font-semibold text-[var(--text-muted)]">
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
                     NextLoop Product Ecosystem
                   </span>
                   <Link
                     to="/products"
-                    className="text-xs font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-semibold text-[#078CE5] hover:underline inline-flex items-center gap-1"
                   >
                     Explore all products <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -238,17 +230,15 @@ export const Navbar = () => {
                       key={product.slug}
                       role="menuitem"
                       to={`/products/${product.slug}`}
-                      className="p-3.5 rounded-xl hover:bg-[var(--bg-elevated)] transition-colors group"
+                      className="p-3.5 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors group"
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="font-display font-semibold text-sm text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                        <span className="font-editorial font-semibold text-sm text-[var(--text-primary)] group-hover:text-[#078CE5] transition-colors">
                           {product.name}
                         </span>
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
-                            product.status === 'live'
-                              ? 'bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]'
-                              : 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                          className={`text-[11px] font-medium ${
+                            product.status === 'live' ? 'text-[#00B69B]' : 'text-[var(--text-muted)]'
                           }`}
                         >
                           {product.status === 'live' ? 'Live' : 'Upcoming'}
@@ -277,39 +267,39 @@ export const Navbar = () => {
 
       {/* Mobile Drawer */}
       {isMobileOpen && (
-        <div className="lg:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 shadow-2xl max-h-[82vh] overflow-y-auto">
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+        <div className="lg:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-6 max-h-[82vh] overflow-y-auto">
+          <nav
+            aria-label="Mobile navigation"
+            className="flex flex-col divide-y divide-[var(--border-subtle)]"
+          >
             {[
               { label: 'Home', to: '/' },
               { label: 'Solutions', to: '/solutions' },
               { label: 'Products', to: '/products' },
-              { label: 'Case Studies', to: '/case-studies' },
+              { label: 'Work', to: '/case-studies' },
               { label: 'Insights', to: '/insights' },
-              { label: 'Free Tools', to: '/tools' },
+              { label: 'Tools', to: '/tools' },
               { label: 'Company', to: '/company' },
-              { label: 'Contact', to: '/contact' },
             ].map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between ${
-                    isActive
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                  `py-3.5 text-base font-medium flex items-center justify-between ${
+                    isActive ? 'text-[#078CE5]' : 'text-[var(--text-primary)]'
                   }`
                 }
               >
                 <span>{item.label}</span>
-                <ArrowRight className="w-4 h-4 opacity-50" />
+                <ArrowRight className="w-4 h-4 text-[var(--text-muted)]" />
               </NavLink>
             ))}
             <Link
               to="/contact"
-              className="btn-primary mt-3 py-3 px-4 rounded-xl text-sm font-semibold text-center inline-flex items-center justify-center gap-2"
+              className="mt-4 py-3 text-center rounded-lg text-sm font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)]"
             >
-              Start a Project <ArrowRight className="w-4 h-4" />
+              Contact us
             </Link>
           </nav>
         </div>

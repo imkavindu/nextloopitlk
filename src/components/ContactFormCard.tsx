@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { CheckCircle2, Loader2, Mail, MessageSquare, Send } from 'lucide-react';
+import { ArrowRight, Loader2, Mail, MessageSquare } from 'lucide-react';
 import { COMPANY_INFO, CONTACT_SERVICE_OPTIONS } from '../data/corporate';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 const inputClass =
-  'w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[var(--text-primary)] text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors';
+  'w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-[var(--text-primary)] text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#078CE5] transition-colors';
 
 interface ContactFormCardProps {
   compact?: boolean;
@@ -67,35 +67,29 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
   };
 
   return (
-    <div className="surface-card rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Corporate Info Panel */}
-      <div className="lg:col-span-4 p-7 sm:p-9 bg-gradient-to-br from-[#06182f] via-[#0b2a4f] to-[#083344] text-white flex flex-col justify-between gap-8">
-        <div>
-          <span className="inline-block font-mono text-[11px] uppercase tracking-[0.18em] text-blue-300 mb-3">
-            Direct Consultation
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-4">
-            Start a Technical Conversation
-          </h2>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            Share your architecture goals, product roadmap, or automation requirements. Our
-            engineering team reviews every inquiry directly.
+    <div className="surface-card rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Semantic Corporate Panel */}
+      <div className="lg:col-span-4 p-7 sm:p-9 bg-[var(--bg-subtle)] border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] flex flex-col justify-between gap-8">
+        <div className="space-y-3">
+          <h3 className="font-editorial font-semibold text-2xl sm:text-3xl tracking-[-0.025em] text-[var(--text-primary)]">
+            Start a conversation
+          </h3>
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            Share your software goals, product roadmap, or automation requirements. Every inquiry
+            is reviewed directly by our engineering team.
           </p>
         </div>
 
         <div className="space-y-4">
-          <a
-            href={`mailto:${COMPANY_INFO.email}`}
-            className="flex items-center gap-3.5 group"
-          >
-            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0 group-hover:bg-white/15 transition-colors">
-              <Mail className="w-4.5 h-4.5 text-blue-200" />
+          <a href={`mailto:${COMPANY_INFO.email}`} className="flex items-center gap-3.5 group">
+            <div className="w-10 h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0 group-hover:border-[#078CE5] transition-colors">
+              <Mail className="w-4 h-4 text-[#078CE5]" />
             </div>
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-blue-200/80 block">
-                Email
+              <span className="text-xs text-[var(--text-muted)] block">Email</span>
+              <span className="text-sm font-medium text-[var(--text-primary)]">
+                {COMPANY_INFO.email}
               </span>
-              <span className="text-sm font-semibold text-white">{COMPANY_INFO.email}</span>
             </div>
           </a>
 
@@ -105,26 +99,25 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
             rel="noopener noreferrer"
             className="flex items-center gap-3.5 group"
           >
-            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0 group-hover:bg-white/15 transition-colors">
-              <MessageSquare className="w-4.5 h-4.5 text-blue-200" />
+            <div className="w-10 h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0 group-hover:border-[#00B69B] transition-colors">
+              <MessageSquare className="w-4 h-4 text-[#00B69B]" />
             </div>
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-blue-200/80 block">
-                WhatsApp / Phone
+              <span className="text-xs text-[var(--text-muted)] block">WhatsApp / Phone</span>
+              <span className="text-sm font-medium text-[var(--text-primary)]">
+                {COMPANY_INFO.phoneDisplay}
               </span>
-              <span className="text-sm font-semibold text-white">{COMPANY_INFO.phoneDisplay}</span>
             </div>
           </a>
 
-          <div className="pt-4 border-t border-white/10 text-xs text-slate-300 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{COMPANY_INFO.legalName} • {COMPANY_INFO.country}</span>
+          <div className="pt-4 border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)]">
+            {COMPANY_INFO.legalName} · {COMPANY_INFO.country}
           </div>
         </div>
       </div>
 
       {/* Right Form Panel */}
-      <div className={`lg:col-span-8 ${compact ? 'p-6 sm:p-8' : 'p-6 sm:p-10'}`}>
+      <div className={`lg:col-span-8 bg-[var(--bg-surface)] ${compact ? 'p-6 sm:p-8' : 'p-6 sm:p-10'}`}>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5" noValidate>
           {/* Honeypot (hidden from humans) */}
           <div className="hidden" aria-hidden="true">
@@ -140,7 +133,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-name" className="text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="contact-name" className="text-xs font-medium text-[var(--text-secondary)]">
               Full Name *
             </label>
             <input
@@ -156,7 +149,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-email" className="text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="contact-email" className="text-xs font-medium text-[var(--text-secondary)]">
               Work Email *
             </label>
             <input
@@ -172,7 +165,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-company" className="text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="contact-company" className="text-xs font-medium text-[var(--text-secondary)]">
               Company / Organization
             </label>
             <input
@@ -187,7 +180,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-service" className="text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="contact-service" className="text-xs font-medium text-[var(--text-secondary)]">
               Area of Interest
             </label>
             <select
@@ -197,7 +190,11 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
               className={`${inputClass} cursor-pointer`}
             >
               {CONTACT_SERVICE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                <option
+                  key={opt}
+                  value={opt}
+                  className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                >
                   {opt}
                 </option>
               ))}
@@ -205,7 +202,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
-            <label htmlFor="contact-message" className="text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="contact-message" className="text-xs font-medium text-[var(--text-secondary)]">
               Project Overview *
             </label>
             <textarea
@@ -222,12 +219,12 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
 
           <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
             <p className="text-xs text-[var(--text-muted)]">
-              Protected inquiry channel. Information is handled under our Privacy Policy.
+              Handled under our Privacy Policy.
             </p>
             <button
               type="submit"
               disabled={status === 'loading'}
-              className="btn-primary px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60 shrink-0"
+              className="px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2 disabled:opacity-60 shrink-0"
             >
               {status === 'loading' ? (
                 <>
@@ -235,7 +232,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
                 </>
               ) : (
                 <>
-                  Submit Inquiry <Send className="w-4 h-4" />
+                  Submit inquiry <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
@@ -244,7 +241,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           {status === 'success' && (
             <p
               role="status"
-              className="sm:col-span-2 text-emerald-500 text-sm font-medium bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-4 py-3"
+              className="sm:col-span-2 text-[#00B69B] text-sm font-medium bg-[var(--accent-teal-soft)] border border-[#00B69B]/30 rounded-lg px-4 py-3"
             >
               {feedback}
             </p>
@@ -253,7 +250,7 @@ export const ContactFormCard = ({ compact = false }: ContactFormCardProps) => {
           {status === 'error' && (
             <p
               role="alert"
-              className="sm:col-span-2 text-red-400 text-sm font-medium bg-red-500/10 border border-red-500/25 rounded-xl px-4 py-3"
+              className="sm:col-span-2 text-red-400 text-sm font-medium bg-red-500/10 border border-red-500/25 rounded-lg px-4 py-3"
             >
               {feedback}
             </p>
