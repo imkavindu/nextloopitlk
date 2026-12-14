@@ -1,4 +1,7 @@
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
+import { getDb, isDatabaseConfigured } from '../db';
+import { contactInquiries } from '../db/schema';
 import {
   checkRateLimit,
   escapeHtml,
@@ -110,12 +113,43 @@ export async function handleContactSubmission(
     };
   }
 
-  // 4. Verify server email credentials
+  // 4. Persist validated inquiry to database when configured
+  let savedToDb = false;
+  if (isDatabaseConfigured()) {
+    try {
+      const db = getDb();
+      const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 16);
+      await db.insert(contactInquiries).values({
+        name,
+        email,
+        company: company || null,
+        service,
+        message,
+        status: 'new',
+        ipHash,
+      });
+      savedToDb = true;
+    } catch (dbErr) {
+      console.error(
+        '[contact] Failed to store inquiry in database:',
+        dbErr instanceof Error ? dbErr.name : 'UnknownError'
+      );
+    }
+  }
+
+  // 5. Verify server email credentials
   const user = process.env.EMAIL_USER?.trim();
   const pass = process.env.EMAIL_PASS?.replace(/\s+/g, '');
   const recipient = process.env.CONTACT_RECIPIENT_EMAIL?.trim() || 'nextloopit@gmail.com';
 
   if (!user || !pass) {
+    if (savedToDb) {
+      return {
+        status: 200,
+        headers: rateHeaders,
+        body: { success: 'Your inquiry has been received and logged for our team.' },
+      };
+    }
     console.error('[contact] Missing EMAIL_USER or EMAIL_PASS environment variables.');
     return {
       status: 503,

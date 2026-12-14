@@ -4,6 +4,8 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { handleContactSubmission } from './server/lib/contactHandler';
 import { handleChatRequest } from './server/lib/chatHandler';
+import { handleAuthHttp } from './server/lib/authHttp';
+import { handleAdminRequest } from './server/lib/adminRouter';
 import { getClientIp } from './server/lib/security';
 
 dotenv.config();
@@ -12,15 +14,25 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '32kb' }));
 
 // Baseline security headers for Express runtime
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (req.path.startsWith('/admin') || req.path.startsWith('/api')) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    res.setHeader('Cache-Control', 'no-store');
+  }
   next();
 });
+
+// Mount Better Auth handler BEFORE express.json() so it handles request bodies directly.
+app.all('/api/auth/*', async (req, res) => {
+  await handleAuthHttp(req, res);
+});
+
+app.use(express.json({ limit: '64kb' }));
 
 // Minimal health check — never expose environment variable metadata
 app.get('/api/health', (_req, res) => {
@@ -43,6 +55,26 @@ app.post('/api/contact', async (req, res) => {
 app.post('/api/chat', async (req, res) => {
   const clientIp = getClientIp(req.headers, req.ip || 'unknown');
   const result = await handleChatRequest(req.body, clientIp);
+  if (result.headers) {
+    for (const [k, v] of Object.entries(result.headers)) {
+      res.setHeader(k, v);
+    }
+  }
+  res.status(result.status).json(result.body);
+});
+
+// Staff Admin API (shared with Vercel /api/admin/[...route].ts)
+app.all('/api/admin/*', async (req, res) => {
+  const subPath = req.path.slice('/api/admin'.length) || '/';
+  const clientIp = getClientIp(req.headers, req.ip || 'unknown');
+  const result = await handleAdminRequest({
+    method: req.method,
+    subPath,
+    query: req.query as Record<string, string | string[] | undefined>,
+    headers: req.headers,
+    body: req.body,
+    clientIp,
+  });
   if (result.headers) {
     for (const [k, v] of Object.entries(result.headers)) {
       res.setHeader(k, v);

@@ -4,6 +4,7 @@ import { useGsapContext } from '../../hooks/useGsap';
 import { gsap, prefersReducedMotion } from '../../lib/gsap';
 import { COMPANY_INFO } from '../../data/corporate';
 import { InteractiveSurface } from '../InteractiveSurface';
+import { ArchitectureSystemsVisual } from './ArchitectureSystemsVisual';
 
 const VERIFIED_FACTS = [
   { label: 'Entity', value: COMPANY_INFO.legalName },
@@ -17,7 +18,6 @@ export const CompanyIntroSection = () => {
 
     const maskHeading = el.querySelector('[data-ci-heading]');
     const frame = el.querySelector('[data-ci-frame]');
-    const photo = el.querySelector('[data-ci-photo]');
 
     if (maskHeading) {
       gsap.fromTo(
@@ -40,32 +40,15 @@ export const CompanyIntroSection = () => {
     if (frame) {
       gsap.fromTo(
         frame,
-        { clipPath: 'inset(8% 0% 0% 0%)' },
+        { clipPath: 'inset(6% 0% 0% 0%)' },
         {
           clipPath: 'inset(0% 0% 0% 0%)',
           ease: 'none',
           scrollTrigger: {
             trigger: frame,
-            start: 'top 88%',
-            end: 'top 35%',
-            scrub: 0.7,
-          },
-        }
-      );
-    }
-
-    if (photo) {
-      gsap.fromTo(
-        photo,
-        { scale: 1.09 },
-        {
-          scale: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: frame || el,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 0.8,
+            start: 'top 90%',
+            end: 'top 40%',
+            scrub: 0.65,
           },
         }
       );
@@ -116,23 +99,17 @@ export const CompanyIntroSection = () => {
             </div>
           </div>
 
-          {/* Right Large Editorial Photograph with Interactive Surface & Masked Reveal */}
+          {/* Right Original Architectural Systems Visual */}
           <div className="lg:col-span-7">
             <InteractiveSurface
-              tilt={2}
-              scale={1.005}
+              tilt={1.8}
+              scale={1.004}
               accent="teal"
               cursorMedia
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden"
             >
-              <div data-ci-frame className="aspect-[16/10] w-full overflow-hidden">
-                <img
-                  data-ci-photo
-                  src="/images/home/editorial-craft.jpg"
-                  alt="Hands working on a matte dark keyboard beside architectural wireframe sketches"
-                  loading="lazy"
-                  className="w-full h-full object-cover will-change-transform"
-                />
+              <div data-ci-frame>
+                <ArchitectureSystemsVisual />
               </div>
             </InteractiveSurface>
           </div>
