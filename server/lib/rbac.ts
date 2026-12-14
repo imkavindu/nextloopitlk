@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { auditLogs, rolePermissions, roles } from '../db/schema';
-import type { AppDatabase } from '../db';
+import { auditLogs, rolePermissions, roles } from '../db/schema.js';
+import type { AppDatabase } from '../db/index.js';
 
 export const STAFF_ROLES = ['super_admin', 'blog_manager', 'project_manager'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];

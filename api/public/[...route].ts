@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handlePublicRequest } from '../../server/lib/publicRouter';
+import { handlePublicRequest } from '../../server/lib/publicRouter.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const rawRoute = req.query.route;

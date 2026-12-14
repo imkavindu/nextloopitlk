@@ -4,10 +4,10 @@ import readline from 'node:readline/promises';
 import dotenv from 'dotenv';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, sql } from 'drizzle-orm';
-import { closeDb, getDb } from '../db';
-import { accounts, projects, users, websiteSettings } from '../db/schema';
-import { seedRolesAndPermissions, writeAuditLog } from '../lib/rbac';
-import { PROJECT_REGISTRY } from '../../src/data/projects';
+import { closeDb, getDb } from '../db/index.js';
+import { accounts, projects, users, websiteSettings } from '../db/schema.js';
+import { seedRolesAndPermissions, writeAuditLog } from '../lib/rbac.js';
+import { PROJECT_REGISTRY } from '../../src/data/projects.js';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 

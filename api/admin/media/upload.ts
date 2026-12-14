@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handleMediaMultipartUpload } from '../../../server/lib/admin/mediaHandler';
-import { getClientIp } from '../../../server/lib/security';
+import { handleMediaMultipartUpload } from '../../../server/lib/admin/mediaHandler.js';
+import { getClientIp } from '../../../server/lib/security.js';
 
 export const config = {
   api: {

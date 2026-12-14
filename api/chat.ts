@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handleChatRequest } from '../server/lib/chatHandler';
-import { getClientIp } from '../server/lib/security';
+import { handleChatRequest } from '../server/lib/chatHandler.js';
+import { getClientIp } from '../server/lib/security.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {

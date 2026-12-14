@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handleAdminRequest } from '../../server/lib/adminRouter';
-import { getClientIp } from '../../server/lib/security';
+import { handleAdminRequest } from '../../server/lib/adminRouter.js';
+import { getClientIp } from '../../server/lib/security.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const rawRoute = req.query.route;

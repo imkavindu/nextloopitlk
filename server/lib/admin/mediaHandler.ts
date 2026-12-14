@@ -1,13 +1,13 @@
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { DatabaseUnavailableError, getDb, type AppDatabase } from '../../db';
-import { blogPosts, mediaAssets, projectImages, projects } from '../../db/schema';
-import { getAuthenticatedStaff, verifyTrustedOrigin } from '../auth';
-import type { HandlerResponse } from '../contactHandler';
-import { MediaValidationError, validateAndInspectImage } from '../mediaValidation';
-import { hasPermission, writeAuditLog, type Permission } from '../rbac';
-import { checkRateLimit } from '../security';
+import { DatabaseUnavailableError, getDb, type AppDatabase } from '../../db/index.js';
+import { blogPosts, mediaAssets, projectImages, projects } from '../../db/schema.js';
+import { getAuthenticatedStaff, verifyTrustedOrigin } from '../auth.js';
+import type { HandlerResponse } from '../contactHandler.js';
+import { MediaValidationError, validateAndInspectImage } from '../mediaValidation.js';
+import { hasPermission, writeAuditLog, type Permission } from '../rbac.js';
+import { checkRateLimit } from '../security.js';
 import {
   deleteCloudinaryAsset,
   getStorageMode,
@@ -16,7 +16,7 @@ import {
   StorageUnavailableError,
   uploadImageToCloudinary,
   type MediaFolder,
-} from '../storage';
+} from '../storage.js';
 
 export interface MediaRouteContext {
   db: AppDatabase;

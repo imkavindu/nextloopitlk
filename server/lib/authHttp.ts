@@ -1,8 +1,8 @@
 import { toNodeHandler } from 'better-auth/node';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { getAuth, verifyTrustedOrigin } from './auth';
-import { DatabaseUnavailableError } from '../db';
-import { checkRateLimit, getClientIp } from './security';
+import { getAuth, verifyTrustedOrigin } from './auth.js';
+import { DatabaseUnavailableError } from '../db/index.js';
+import { checkRateLimit, getClientIp } from './security.js';
 
 const LOGIN_RATE_LIMIT = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
