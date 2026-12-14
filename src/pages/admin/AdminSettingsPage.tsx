@@ -16,6 +16,8 @@ export const AdminSettingsPage = () => {
   const [defaultMetaDesc, setDefaultMetaDesc] = useState(
     'Custom software, scalable web and e-commerce platforms, SaaS systems, and AI automation.'
   );
+  const [googleSiteVerification, setGoogleSiteVerification] = useState('');
+  const [bingSiteVerification, setBingSiteVerification] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +43,12 @@ export const AdminSettingsPage = () => {
         if (seo) {
           if (typeof seo.defaultMetaTitle === 'string') setDefaultMetaTitle(seo.defaultMetaTitle);
           if (typeof seo.defaultMetaDesc === 'string') setDefaultMetaDesc(seo.defaultMetaDesc);
+          if (typeof seo.googleSiteVerification === 'string') {
+            setGoogleSiteVerification(seo.googleSiteVerification);
+          }
+          if (typeof seo.bingSiteVerification === 'string') {
+            setBingSiteVerification(seo.bingSiteVerification);
+          }
         }
       })
       .catch((err) => {
@@ -63,8 +71,13 @@ export const AdminSettingsPage = () => {
         }),
         saveWebsiteSetting({
           key: 'seo_defaults',
-          value: { defaultMetaTitle, defaultMetaDesc },
-          description: 'Default fallback SEO title and description metadata.',
+          value: {
+            defaultMetaTitle,
+            defaultMetaDesc,
+            googleSiteVerification: googleSiteVerification.trim(),
+            bingSiteVerification: bingSiteVerification.trim(),
+          },
+          description: 'Default fallback SEO metadata and search engine verification tokens.',
         }),
       ]);
       setMsg('Website settings saved to PostgreSQL.');
@@ -173,6 +186,36 @@ export const AdminSettingsPage = () => {
                 placeholder="Default meta description"
                 className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm"
               />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                    Google Search Console Verification Token
+                  </label>
+                  <input
+                    type="text"
+                    value={googleSiteVerification}
+                    onChange={(e) => setGoogleSiteVerification(e.target.value)}
+                    placeholder="google-site-verification token value"
+                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                    Bing Webmaster Verification Token (msvalidate.01)
+                  </label>
+                  <input
+                    type="text"
+                    value={bingSiteVerification}
+                    onChange={(e) => setBingSiteVerification(e.target.value)}
+                    placeholder="Bing msvalidate.01 token value"
+                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Verification meta tags are automatically emitted in initial server HTML when populated.
+                Server environment variables GOOGLE_SITE_VERIFICATION and BING_SITE_VERIFICATION take precedence if set.
+              </p>
             </div>
           </div>
 

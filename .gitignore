@@ -13,8 +13,9 @@ coverage/
 .env.test.local
 .env.production.local
 
-# Local dev uploads (untracked user media)
+# Local dev uploads & generated SSR template
 public/uploads/
+server/generated/appTemplate.ts
 
 # Vercel
 .vercel

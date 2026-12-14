@@ -60,7 +60,7 @@ export const FeaturedArticleCard = ({ article }: { article: PublicPostSummary })
       <div className="aspect-[21/9] bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] overflow-hidden">
         <img
           src={optimizeCloudinaryUrl(article.featuredImageUrl, 'card')}
-          alt={article.title}
+          alt={article.featuredImageAlt || article.title}
           loading="lazy"
           className="w-full h-full object-cover"
         />
@@ -109,7 +109,7 @@ export const ArticleCard = ({ article }: { article: PublicPostSummary }) => (
         <div className="aspect-[16/9] bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] overflow-hidden">
           <img
             src={optimizeCloudinaryUrl(article.featuredImageUrl, 'card')}
-            alt={article.title}
+            alt={article.featuredImageAlt || article.title}
             loading="lazy"
             className="w-full h-full object-cover"
           />
@@ -265,7 +265,7 @@ export const ArticleDetailLayout = ({
         <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)] pt-2">
           <span>{article.authorName}</span>
           <span>•</span>
-          <span>{formatPublishedDate(article.publishedAt)}</span>
+          <time dateTime={article.publishedAt}>{formatPublishedDate(article.publishedAt)}</time>
           <span>•</span>
           <span>{article.readingTimeMinutes} min read</span>
         </div>
@@ -275,7 +275,7 @@ export const ArticleDetailLayout = ({
         <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
           <img
             src={optimizeCloudinaryUrl(article.featuredImageUrl, 'article')}
-            alt={article.title}
+            alt={article.featuredImageAlt || article.title}
             className="w-full max-h-[460px] object-cover"
           />
         </div>

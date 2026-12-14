@@ -1,16 +1,23 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
-import { CustomCursor } from './components/CustomCursor';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { Chatbot } from './components/Chatbot';
-import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
 import { ScrollTrigger } from './lib/gsap';
-import { getLenis } from './lib/lenis';
+import { getLenis, isTouchCoarseDevice } from './lib/lenis';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
+
+const CustomCursor = lazy(() =>
+  import('./components/CustomCursor').then((m) => ({ default: m.CustomCursor }))
+);
+const Chatbot = lazy(() =>
+  import('./components/Chatbot').then((m) => ({ default: m.Chatbot }))
+);
+const ScrollToTopButton = lazy(() =>
+  import('./components/ScrollToTopButton').then((m) => ({ default: m.ScrollToTopButton }))
+);
 
 // Route-level code splitting keeps the initial homepage bundle lean.
 const CompanyPage = lazy(() =>
@@ -195,8 +202,10 @@ const AppShell = () => {
         </main>
 
         <Footer />
-        <ScrollToTopButton />
-        <Chatbot />
+        <Suspense fallback={null}>
+          <ScrollToTopButton />
+          <Chatbot />
+        </Suspense>
       </div>
     </>
   );
@@ -204,10 +213,21 @@ const AppShell = () => {
 
 export default function App() {
   useSmoothScroll();
+  const [enableDesktopCursor, setEnableDesktopCursor] = useState(false);
+
+  useEffect(() => {
+    if (!isTouchCoarseDevice()) {
+      setEnableDesktopCursor(true);
+    }
+  }, []);
 
   return (
     <ThemeProvider>
-      <CustomCursor />
+      {enableDesktopCursor && (
+        <Suspense fallback={null}>
+          <CustomCursor />
+        </Suspense>
+      )}
       <Router>
         <RouteScrollReset />
         <AppShell />

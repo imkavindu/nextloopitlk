@@ -16,6 +16,7 @@ export interface PublicPostSummary {
   slug: string;
   excerpt: string;
   featuredImageUrl: string | null;
+  featuredImageAlt?: string | null;
   ogImageUrl?: string | null;
   categoryName: string;
   categorySlug: string;
@@ -32,6 +33,10 @@ export interface PublicPostDetail extends PublicPostSummary {
   updatedAt: string;
   seoTitle?: string | null;
   metaDescription?: string | null;
+  canonicalUrl?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  noIndex?: boolean;
 }
 
 export interface PublicProjectGalleryItem {

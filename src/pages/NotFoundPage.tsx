@@ -9,6 +9,7 @@ export const NotFoundPage = () => {
         title="Page Not Found"
         description="The page you requested could not be found on NextLoop IT."
         path="/404"
+        noIndex
       />
       <span className="eyebrow justify-center">404 • Route Not Found</span>
       <h1 className="text-4xl sm:text-5xl font-display font-bold text-[var(--text-primary)]">

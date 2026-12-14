@@ -181,7 +181,13 @@ export const blogPosts = pgTable(
     scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
     seoTitle: text('seo_title'),
     metaDescription: text('meta_description'),
+    canonicalUrl: text('canonical_url'),
+    focusKeyword: text('focus_keyword'),
+    featuredImageAlt: text('featured_image_alt'),
+    ogTitle: text('og_title'),
+    ogDescription: text('og_description'),
     ogImageUrl: text('og_image_url'),
+    noIndex: boolean('no_index').notNull().default(false),
     sourceUrl: text('source_url'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -190,6 +196,22 @@ export const blogPosts = pgTable(
     index('idx_blog_posts_status_pub').on(table.status, table.publishedAt),
     index('idx_blog_posts_scheduled').on(table.status, table.scheduledFor),
     index('idx_blog_posts_category').on(table.categoryId),
+  ]
+);
+
+export const slugRedirects = pgTable(
+  'slug_redirects',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    entityType: text('entity_type').notNull().default('post'),
+    oldSlug: text('old_slug').notNull(),
+    newSlug: text('new_slug').notNull(),
+    entityId: uuid('entity_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_slug_redirects_type_old').on(table.entityType, table.oldSlug),
+    index('idx_slug_redirects_entity').on(table.entityType, table.entityId),
   ]
 );
 

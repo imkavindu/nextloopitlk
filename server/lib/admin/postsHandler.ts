@@ -14,6 +14,11 @@ import type { HandlerResponse } from '../contactHandler.js';
 import { hasPermission, writeAuditLog, type Permission } from '../rbac.js';
 import { publishDueScheduledPosts } from '../scheduler.js';
 import { isSafeUrl, sanitizeEditorialHtml, slugify } from '../sanitize.js';
+import {
+  clearSlugRedirect,
+  deleteRedirectsForEntity,
+  recordSlugRedirect,
+} from '../slugRedirects.js';
 
 const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as const;
 
@@ -25,25 +30,61 @@ const optionalSafeUrl = z
   .nullable()
   .refine((v) => !v || isSafeUrl(v), { message: 'URL must start with https://, http://, or /' });
 
-const createPostSchema = z.object({
+const basePostFields = {
   title: z.string().trim().min(3).max(200),
   slug: z.string().trim().max(120).optional(),
-  excerpt: z.string().trim().max(800).default(''),
-  contentHtml: z.string().max(250_000).default(''),
+  excerpt: z.string().trim().max(800),
+  contentHtml: z.string().max(250_000),
   contentJson: z.unknown().optional(),
   featuredImageUrl: optionalSafeUrl,
+  featuredImageAlt: z.string().trim().max(300).optional().nullable(),
   categoryId: z.string().uuid().optional().nullable(),
   tags: z.array(z.string().trim().min(1).max(60)).max(25).optional(),
-  status: z.enum(POST_STATUSES).default('draft'),
+  status: z.enum(POST_STATUSES),
   scheduledFor: z.string().datetime().optional().nullable(),
   seoTitle: z.string().trim().max(180).optional().nullable(),
   metaDescription: z.string().trim().max(400).optional().nullable(),
+  canonicalUrl: optionalSafeUrl,
+  focusKeyword: z.string().trim().max(120).optional().nullable(),
+  ogTitle: z.string().trim().max(180).optional().nullable(),
+  ogDescription: z.string().trim().max(400).optional().nullable(),
   ogImageUrl: optionalSafeUrl,
+  noIndex: z.boolean(),
   sourceUrl: optionalSafeUrl,
   changeNote: z.string().trim().max(200).optional(),
+};
+
+const createPostSchema = z.object({
+  ...basePostFields,
+  excerpt: basePostFields.excerpt.default(''),
+  contentHtml: basePostFields.contentHtml.default(''),
+  status: basePostFields.status.default('draft'),
+  noIndex: basePostFields.noIndex.default(false),
 });
 
-const updatePostSchema = createPostSchema.partial();
+const updatePostSchema = z.object({
+  title: basePostFields.title.optional(),
+  slug: basePostFields.slug,
+  excerpt: basePostFields.excerpt.optional(),
+  contentHtml: basePostFields.contentHtml.optional(),
+  contentJson: basePostFields.contentJson,
+  featuredImageUrl: basePostFields.featuredImageUrl,
+  featuredImageAlt: basePostFields.featuredImageAlt,
+  categoryId: basePostFields.categoryId,
+  tags: basePostFields.tags,
+  status: basePostFields.status.optional(),
+  scheduledFor: basePostFields.scheduledFor,
+  seoTitle: basePostFields.seoTitle,
+  metaDescription: basePostFields.metaDescription,
+  canonicalUrl: basePostFields.canonicalUrl,
+  focusKeyword: basePostFields.focusKeyword,
+  ogTitle: basePostFields.ogTitle,
+  ogDescription: basePostFields.ogDescription,
+  ogImageUrl: basePostFields.ogImageUrl,
+  noIndex: basePostFields.noIndex.optional(),
+  sourceUrl: basePostFields.sourceUrl,
+  changeNote: basePostFields.changeNote,
+});
 
 const categorySchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -350,6 +391,7 @@ export async function handlePostsRoutes(params: {
           excerpt: blogPosts.excerpt,
           contentHtml: blogPosts.contentHtml,
           featuredImageUrl: blogPosts.featuredImageUrl,
+          featuredImageAlt: blogPosts.featuredImageAlt,
           authorId: blogPosts.authorId,
           authorName: users.name,
           categoryId: blogPosts.categoryId,
@@ -359,7 +401,12 @@ export async function handlePostsRoutes(params: {
           scheduledFor: blogPosts.scheduledFor,
           seoTitle: blogPosts.seoTitle,
           metaDescription: blogPosts.metaDescription,
+          canonicalUrl: blogPosts.canonicalUrl,
+          focusKeyword: blogPosts.focusKeyword,
+          ogTitle: blogPosts.ogTitle,
+          ogDescription: blogPosts.ogDescription,
           ogImageUrl: blogPosts.ogImageUrl,
+          noIndex: blogPosts.noIndex,
           sourceUrl: blogPosts.sourceUrl,
           createdAt: blogPosts.createdAt,
           updatedAt: blogPosts.updatedAt,
@@ -433,6 +480,7 @@ export async function handlePostsRoutes(params: {
         contentHtml: cleanHtml,
         contentJson: d.contentJson ?? null,
         featuredImageUrl: d.featuredImageUrl ?? null,
+        featuredImageAlt: d.featuredImageAlt ?? null,
         authorId: staff.id,
         categoryId: d.categoryId ?? null,
         status: d.status,
@@ -440,10 +488,17 @@ export async function handlePostsRoutes(params: {
         scheduledFor: scheduledDate,
         seoTitle: d.seoTitle ?? null,
         metaDescription: d.metaDescription ?? null,
+        canonicalUrl: d.canonicalUrl ?? null,
+        focusKeyword: d.focusKeyword ?? null,
+        ogTitle: d.ogTitle ?? null,
+        ogDescription: d.ogDescription ?? null,
         ogImageUrl: d.ogImageUrl ?? null,
+        noIndex: d.noIndex,
         sourceUrl: d.sourceUrl ?? null,
       })
       .returning();
+
+    await clearSlugRedirect(db, 'post', created.slug);
 
     const tags = await syncPostTags(db, created.id, d.tags ?? []);
 
@@ -541,6 +596,7 @@ export async function handlePostsRoutes(params: {
           contentHtml: blogPosts.contentHtml,
           contentJson: blogPosts.contentJson,
           featuredImageUrl: blogPosts.featuredImageUrl,
+          featuredImageAlt: blogPosts.featuredImageAlt,
           authorId: blogPosts.authorId,
           authorName: users.name,
           categoryId: blogPosts.categoryId,
@@ -550,7 +606,12 @@ export async function handlePostsRoutes(params: {
           scheduledFor: blogPosts.scheduledFor,
           seoTitle: blogPosts.seoTitle,
           metaDescription: blogPosts.metaDescription,
+          canonicalUrl: blogPosts.canonicalUrl,
+          focusKeyword: blogPosts.focusKeyword,
+          ogTitle: blogPosts.ogTitle,
+          ogDescription: blogPosts.ogDescription,
           ogImageUrl: blogPosts.ogImageUrl,
+          noIndex: blogPosts.noIndex,
           sourceUrl: blogPosts.sourceUrl,
           createdAt: blogPosts.createdAt,
           updatedAt: blogPosts.updatedAt,
@@ -655,6 +716,8 @@ export async function handlePostsRoutes(params: {
           contentJson: d.contentJson !== undefined ? d.contentJson : existing.contentJson,
           featuredImageUrl:
             d.featuredImageUrl !== undefined ? d.featuredImageUrl : existing.featuredImageUrl,
+          featuredImageAlt:
+            d.featuredImageAlt !== undefined ? d.featuredImageAlt : existing.featuredImageAlt,
           categoryId: d.categoryId !== undefined ? d.categoryId : existing.categoryId,
           status: nextStatus,
           publishedAt: nextPublishedAt,
@@ -662,12 +725,26 @@ export async function handlePostsRoutes(params: {
           seoTitle: d.seoTitle !== undefined ? d.seoTitle : existing.seoTitle,
           metaDescription:
             d.metaDescription !== undefined ? d.metaDescription : existing.metaDescription,
+          canonicalUrl: d.canonicalUrl !== undefined ? d.canonicalUrl : existing.canonicalUrl,
+          focusKeyword: d.focusKeyword !== undefined ? d.focusKeyword : existing.focusKeyword,
+          ogTitle: d.ogTitle !== undefined ? d.ogTitle : existing.ogTitle,
+          ogDescription:
+            d.ogDescription !== undefined ? d.ogDescription : existing.ogDescription,
           ogImageUrl: d.ogImageUrl !== undefined ? d.ogImageUrl : existing.ogImageUrl,
+          noIndex: d.noIndex !== undefined ? d.noIndex : existing.noIndex,
           sourceUrl: d.sourceUrl !== undefined ? d.sourceUrl : existing.sourceUrl,
           updatedAt: now,
         })
         .where(eq(blogPosts.id, id))
         .returning();
+
+      if (nextSlug !== existing.slug) {
+        if (existing.status === 'published' || nextStatus === 'published') {
+          await recordSlugRedirect(db, 'post', id, existing.slug, nextSlug);
+        } else {
+          await clearSlugRedirect(db, 'post', nextSlug);
+        }
+      }
 
       let tags;
       if (d.tags !== undefined) {
@@ -722,6 +799,8 @@ export async function handlePostsRoutes(params: {
         .where(eq(blogPosts.id, id))
         .returning({ id: blogPosts.id, slug: blogPosts.slug });
       if (!deleted) return { status: 404, body: { error: 'Article not found.' } };
+
+      await deleteRedirectsForEntity(db, 'post', id);
 
       await writeAuditLog({
         db,

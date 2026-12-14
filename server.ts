@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -8,6 +9,7 @@ import { handleAuthHttp } from './server/lib/authHttp.js';
 import { handleAdminRequest } from './server/lib/adminRouter.js';
 import { handleMediaMultipartUpload } from './server/lib/admin/mediaHandler.js';
 import { handlePublicRequest } from './server/lib/publicRouter.js';
+import { renderSsrPage } from './server/lib/ssr.js';
 import { getClientIp } from './server/lib/security.js';
 
 dotenv.config();
@@ -126,17 +128,72 @@ async function startServer() {
   if (isDev) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res, next) => {
+
+    app.get('*', async (req, res, next) => {
       if (req.path.startsWith('/api/')) {
         return next();
       }
-      res.sendFile(path.join(distPath, 'index.html'));
+      if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        res.setHeader('Cache-Control', 'no-store');
+        const rawHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        return res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(transformed);
+      }
+      try {
+        const rawHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        const result = await renderSsrPage({
+          pathname: req.path,
+          query: req.query as Record<string, string | string[] | undefined>,
+          headers: req.headers,
+          templateHtml: transformed,
+        });
+        for (const [k, v] of Object.entries(result.headers)) {
+          res.setHeader(k, v);
+        }
+        if (result.status >= 300 && result.status < 400 && result.headers.Location) {
+          return res.status(result.status).end();
+        }
+        return res.status(result.status).send(result.html || '');
+      } catch (err) {
+        return next(err);
+      }
+    });
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', async (req, res, next) => {
+      if (req.path.startsWith('/api/')) {
+        return next();
+      }
+      if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        res.setHeader('Cache-Control', 'no-store');
+        const appHtml = fs.existsSync(path.join(distPath, 'app.html'))
+          ? path.join(distPath, 'app.html')
+          : path.join(distPath, 'index.html');
+        return res.sendFile(appHtml);
+      }
+      try {
+        const result = await renderSsrPage({
+          pathname: req.path,
+          query: req.query as Record<string, string | string[] | undefined>,
+          headers: req.headers,
+        });
+        for (const [k, v] of Object.entries(result.headers)) {
+          res.setHeader(k, v);
+        }
+        if (result.status >= 300 && result.status < 400 && result.headers.Location) {
+          return res.status(result.status).end();
+        }
+        return res.status(result.status).send(result.html || '');
+      } catch (err) {
+        return next(err);
+      }
     });
   }
 

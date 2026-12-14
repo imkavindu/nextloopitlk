@@ -1,15 +1,16 @@
 import { useEffect } from 'react';
-import { initSmoothScroll, getLenis } from '../lib/lenis';
+import { initSmoothScroll, getLenis, isTouchCoarseDevice } from '../lib/lenis';
 import { ScrollTrigger } from '../lib/gsap';
 
 /**
- * Mounts Lenis once for the whole app and tears it down when the tree unmounts.
- * Debounces ResizeObserver updates so form/accordion/chat state changes do not
- * trigger synchronous layout thrashing.
+ * Mounts Lenis once for desktop fine-pointer devices and tears it down cleanly.
+ * Touch-only mobile devices preserve native momentum scrolling without continuous
+ * ticker overhead or aggressive ResizeObserver layout thrashing.
  */
 export function useSmoothScroll() {
   useEffect(() => {
     const destroy = initSmoothScroll();
+    const touchDevice = isTouchCoarseDevice();
 
     const refresh = () => {
       getLenis()?.resize();
@@ -19,17 +20,15 @@ export function useSmoothScroll() {
     let debounceTimer: number | undefined;
     const scheduleRefresh = () => {
       window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(refresh, 160);
+      debounceTimer = window.setTimeout(refresh, 180);
     };
 
-    const t1 = window.setTimeout(refresh, 300);
-    const t2 = window.setTimeout(refresh, 1000);
-
+    const t1 = !touchDevice ? window.setTimeout(refresh, 350) : undefined;
     window.addEventListener('load', scheduleRefresh);
     void document.fonts?.ready.then(scheduleRefresh);
 
     let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
+    if (!touchDevice && typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(scheduleRefresh);
       resizeObserver.observe(document.body);
     }
@@ -37,8 +36,7 @@ export function useSmoothScroll() {
     window.addEventListener('resize', scheduleRefresh);
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      if (t1 !== undefined) window.clearTimeout(t1);
       window.clearTimeout(debounceTimer);
       window.removeEventListener('load', scheduleRefresh);
       window.removeEventListener('resize', scheduleRefresh);

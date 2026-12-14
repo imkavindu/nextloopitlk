@@ -6,6 +6,11 @@ import type { StaffUser } from '../auth.js';
 import type { HandlerResponse } from '../contactHandler.js';
 import { hasPermission, writeAuditLog, type Permission } from '../rbac.js';
 import { isSafeUrl, slugify } from '../sanitize.js';
+import {
+  clearSlugRedirect,
+  deleteRedirectsForEntity,
+  recordSlugRedirect,
+} from '../slugRedirects.js';
 
 const PUB_STATUSES = ['draft', 'published', 'archived'] as const;
 const DEV_STATUSES = ['live', 'in_development', 'upcoming', 'completed'] as const;
@@ -30,28 +35,57 @@ const galleryItemSchema = z.object({
   altText: z.string().trim().max(300).default(''),
 });
 
-const projectCreateSchema = z.object({
+const baseProjectFields = {
   name: z.string().trim().min(2).max(150),
   slug: z.string().trim().max(120).optional(),
   logoUrl: optionalSafeUrl,
   category: z.string().trim().min(2).max(100),
   shortDescription: z.string().trim().min(5).max(600),
-  fullDescription: z.string().trim().max(15_000).default(''),
-  technologies: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+  fullDescription: z.string().trim().max(15_000),
+  technologies: z.array(z.string().trim().min(1).max(60)).max(30),
   coverImageId: z.string().uuid().optional().nullable(),
   coverImageUrl: optionalSafeUrl,
   websiteUrl: optionalSafeUrl,
-  developmentStatus: z.enum(DEV_STATUSES).default('live'),
-  publicationStatus: z.enum(PUB_STATUSES).default('draft'),
-  featured: z.boolean().default(false),
-  displayOrder: z.number().int().min(0).max(9999).default(0),
+  developmentStatus: z.enum(DEV_STATUSES),
+  publicationStatus: z.enum(PUB_STATUSES),
+  featured: z.boolean(),
+  displayOrder: z.number().int().min(0).max(9999),
   seoTitle: z.string().trim().max(180).optional().nullable(),
   metaDescription: z.string().trim().max(400).optional().nullable(),
   ogImageUrl: optionalSafeUrl,
   gallery: z.array(galleryItemSchema).max(20).optional(),
+};
+
+const projectCreateSchema = z.object({
+  ...baseProjectFields,
+  fullDescription: baseProjectFields.fullDescription.default(''),
+  technologies: baseProjectFields.technologies.default([]),
+  developmentStatus: baseProjectFields.developmentStatus.default('live'),
+  publicationStatus: baseProjectFields.publicationStatus.default('draft'),
+  featured: baseProjectFields.featured.default(false),
+  displayOrder: baseProjectFields.displayOrder.default(0),
 });
 
-const projectUpdateSchema = projectCreateSchema.partial();
+const projectUpdateSchema = z.object({
+  name: baseProjectFields.name.optional(),
+  slug: baseProjectFields.slug,
+  logoUrl: baseProjectFields.logoUrl,
+  category: baseProjectFields.category.optional(),
+  shortDescription: baseProjectFields.shortDescription.optional(),
+  fullDescription: baseProjectFields.fullDescription.optional(),
+  technologies: baseProjectFields.technologies.optional(),
+  coverImageId: baseProjectFields.coverImageId,
+  coverImageUrl: baseProjectFields.coverImageUrl,
+  websiteUrl: baseProjectFields.websiteUrl,
+  developmentStatus: baseProjectFields.developmentStatus.optional(),
+  publicationStatus: baseProjectFields.publicationStatus.optional(),
+  featured: baseProjectFields.featured.optional(),
+  displayOrder: baseProjectFields.displayOrder.optional(),
+  seoTitle: baseProjectFields.seoTitle,
+  metaDescription: baseProjectFields.metaDescription,
+  ogImageUrl: baseProjectFields.ogImageUrl,
+  gallery: baseProjectFields.gallery,
+});
 
 const reorderSchema = z.object({
   items: z
@@ -234,6 +268,8 @@ export async function handleProjectsRoutes(params: {
       })
       .returning();
 
+    await clearSlugRedirect(db, 'project', created.slug);
+
     const gallery = d.gallery ? await replaceGallery(db, created.id, d.gallery) : [];
 
     await writeAuditLog({
@@ -317,6 +353,14 @@ export async function handleProjectsRoutes(params: {
         .where(eq(projects.id, id))
         .returning();
 
+      if (nextSlug !== existing.slug) {
+        if (existing.publicationStatus === 'published' || updated.publicationStatus === 'published') {
+          await recordSlugRedirect(db, 'project', id, existing.slug, nextSlug);
+        } else {
+          await clearSlugRedirect(db, 'project', nextSlug);
+        }
+      }
+
       let gallery;
       if (d.gallery !== undefined) {
         gallery = await replaceGallery(db, id, d.gallery);
@@ -352,6 +396,8 @@ export async function handleProjectsRoutes(params: {
         .where(eq(projects.id, id))
         .returning({ id: projects.id, slug: projects.slug });
       if (!deleted) return { status: 404, body: { error: 'Project not found.' } };
+
+      await deleteRedirectsForEntity(db, 'project', id);
 
       await writeAuditLog({
         db,

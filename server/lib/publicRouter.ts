@@ -13,6 +13,7 @@ import {
 import { getAuthenticatedStaff } from './auth.js';
 import { hasPermission } from './rbac.js';
 import { publishDueScheduledPosts } from './scheduler.js';
+import { resolvePublishedRedirectTarget } from './slugRedirects.js';
 
 export interface PublicRequestInput {
   method: string;
@@ -133,7 +134,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
               publishedAt: blogPosts.publishedAt,
             })
             .from(blogPosts)
-            .where(eq(blogPosts.status, 'published'))
+            .where(and(eq(blogPosts.status, 'published'), eq(blogPosts.noIndex, false)))
             .orderBy(desc(blogPosts.publishedAt)),
           db
             .select({ slug: projects.slug, updatedAt: projects.updatedAt })
@@ -147,10 +148,19 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
           const mod = (p.updatedAt || p.publishedAt)?.toISOString().slice(0, 10);
           urlMap.set(loc, { loc, lastmod: mod, changefreq: 'weekly', priority: '0.7' });
         }
+        if (pubPosts[0]) {
+          const latestPostMod = (pubPosts[0].updatedAt || pubPosts[0].publishedAt)?.toISOString().slice(0, 10);
+          const insightsEntry = urlMap.get(`${SITE_BASE_URL}/insights`);
+          if (insightsEntry && latestPostMod) insightsEntry.lastmod = latestPostMod;
+        }
         for (const prj of pubProjects) {
           const loc = `${SITE_BASE_URL}/products/${encodeURIComponent(prj.slug)}`;
           const mod = prj.updatedAt?.toISOString().slice(0, 10);
           urlMap.set(loc, { loc, lastmod: mod, changefreq: 'monthly', priority: '0.7' });
+        }
+        if (pubProjects[0]?.updatedAt) {
+          const productsEntry = urlMap.get(`${SITE_BASE_URL}/products`);
+          if (productsEntry) productsEntry.lastmod = pubProjects[0].updatedAt.toISOString().slice(0, 10);
         }
       } catch {
         // Fallback to static routes if DB is unavailable
@@ -171,7 +181,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
         rawBody: xml,
         headers: {
           'Content-Type': 'application/xml; charset=utf-8',
-          'Cache-Control': 'public, max-age=300, s-maxage=300',
+          'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
         },
       };
     }
@@ -201,7 +211,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
           })
           .from(blogPosts)
           .leftJoin(blogCategories, eq(blogPosts.categoryId, blogCategories.id))
-          .where(eq(blogPosts.status, 'published'))
+          .where(and(eq(blogPosts.status, 'published'), eq(blogPosts.noIndex, false)))
           .orderBy(desc(blogPosts.publishedAt), desc(blogPosts.createdAt))
           .limit(30);
       } catch {
@@ -234,7 +244,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
         rawBody: rssXml,
         headers: {
           'Content-Type': 'application/rss+xml; charset=utf-8',
-          'Cache-Control': 'public, max-age=300, s-maxage=300',
+          'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
         },
       };
     }
@@ -316,6 +326,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
             excerpt: blogPosts.excerpt,
             contentHtml: blogPosts.contentHtml,
             featuredImageUrl: blogPosts.featuredImageUrl,
+            featuredImageAlt: blogPosts.featuredImageAlt,
             categoryId: blogPosts.categoryId,
             categoryName: blogCategories.name,
             categorySlug: blogCategories.slug,
@@ -350,6 +361,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
             slug: r.slug,
             excerpt: r.excerpt,
             featuredImageUrl: r.featuredImageUrl,
+            featuredImageAlt: r.featuredImageAlt,
             ogImageUrl: r.ogImageUrl,
             categoryName: r.categoryName || 'Engineering',
             categorySlug: r.categorySlug || 'engineering',
@@ -364,7 +376,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
           limit,
           total: Number(totalRow?.value ?? 0),
         },
-        headers: { 'Cache-Control': 'public, max-age=60, s-maxage=60' },
+        headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
       };
     }
 
@@ -382,6 +394,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
           excerpt: blogPosts.excerpt,
           contentHtml: blogPosts.contentHtml,
           featuredImageUrl: blogPosts.featuredImageUrl,
+          featuredImageAlt: blogPosts.featuredImageAlt,
           categoryId: blogPosts.categoryId,
           categoryName: blogCategories.name,
           categorySlug: blogCategories.slug,
@@ -392,7 +405,11 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
           updatedAt: blogPosts.updatedAt,
           seoTitle: blogPosts.seoTitle,
           metaDescription: blogPosts.metaDescription,
+          canonicalUrl: blogPosts.canonicalUrl,
+          ogTitle: blogPosts.ogTitle,
+          ogDescription: blogPosts.ogDescription,
           ogImageUrl: blogPosts.ogImageUrl,
+          noIndex: blogPosts.noIndex,
           sourceUrl: blogPosts.sourceUrl,
         })
         .from(blogPosts)
@@ -402,6 +419,17 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
         .limit(1);
 
       if (!row) {
+        const redirectTarget = await resolvePublishedRedirectTarget(db, 'post', slug);
+        if (redirectTarget) {
+          return {
+            status: 301,
+            headers: {
+              Location: `/api/public/posts/${encodeURIComponent(redirectTarget)}`,
+              'Cache-Control': 'public, max-age=0, s-maxage=300',
+            },
+            body: { redirectSlug: redirectTarget },
+          };
+        }
         return { status: 404, body: { error: 'Article not found.' } };
       }
 
@@ -459,6 +487,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
             excerpt: row.excerpt,
             contentHtml: row.contentHtml,
             featuredImageUrl: row.featuredImageUrl,
+            featuredImageAlt: row.featuredImageAlt,
             categoryName: row.categoryName || 'Engineering',
             categorySlug: row.categorySlug || 'engineering',
             authorName: row.authorName || 'NextLoop IT Editorial',
@@ -468,7 +497,11 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
             readingTimeMinutes: estimateReadingMinutes(row.contentHtml),
             seoTitle: row.seoTitle,
             metaDescription: row.metaDescription,
+            canonicalUrl: row.canonicalUrl,
+            ogTitle: row.ogTitle,
+            ogDescription: row.ogDescription,
             ogImageUrl: row.ogImageUrl || row.featuredImageUrl,
+            noIndex: row.noIndex,
             sourceUrl: row.sourceUrl,
             tags: tagMap.get(row.id) || [],
           },
@@ -486,9 +519,9 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
             tags: [],
           })),
         },
-        headers: isPreview
+        headers: isPreview || row.noIndex
           ? { 'Cache-Control': 'no-store' }
-          : { 'Cache-Control': 'public, max-age=60, s-maxage=60' },
+          : { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
       };
     }
 
@@ -551,7 +584,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
             })),
           })),
         },
-        headers: { 'Cache-Control': 'public, max-age=60, s-maxage=60' },
+        headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
       };
     }
 
@@ -567,6 +600,17 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
         .limit(1);
 
       if (!project) {
+        const redirectTarget = await resolvePublishedRedirectTarget(db, 'project', slug);
+        if (redirectTarget) {
+          return {
+            status: 301,
+            headers: {
+              Location: `/api/public/projects/${encodeURIComponent(redirectTarget)}`,
+              'Cache-Control': 'public, max-age=0, s-maxage=300',
+            },
+            body: { redirectSlug: redirectTarget },
+          };
+        }
         return { status: 404, body: { error: 'Project not found.' } };
       }
 
@@ -622,7 +666,7 @@ export async function handlePublicRequest(req: PublicRequestInput): Promise<Publ
         },
         headers: isPreview
           ? { 'Cache-Control': 'no-store' }
-          : { 'Cache-Control': 'public, max-age=60, s-maxage=60' },
+          : { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
       };
     }
 

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { prefersReducedMotion } from '../lib/gsap';
+import { isTouchCoarseDevice } from '../lib/lenis';
 import { NextLoopLogo } from './NextLoopLogo';
 
 const SESSION_KEY = 'nl-welcome-shown';
 
 /**
  * Brief, refined NextLoopIT branded loading curtain.
- * Runs once per session (~750ms) and skips automatically under prefers-reduced-motion.
+ * Runs once per desktop session and skips automatically under prefers-reduced-motion
+ * or touch-only mobile viewports so hero LCP renders immediately.
  */
 export const Preloader = () => {
   const [visible, setVisible] = useState(() => {
     if (typeof window === 'undefined') return false;
-    if (prefersReducedMotion()) return false;
+    if (prefersReducedMotion() || isTouchCoarseDevice()) return false;
     try {
       return sessionStorage.getItem(SESSION_KEY) !== '1';
     } catch {
@@ -29,8 +31,8 @@ export const Preloader = () => {
       } catch {
         // ignore
       }
-    }, 550);
-    const t2 = window.setTimeout(() => setVisible(false), 850);
+    }, 380);
+    const t2 = window.setTimeout(() => setVisible(false), 650);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
