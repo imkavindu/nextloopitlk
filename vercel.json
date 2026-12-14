@@ -84,7 +84,7 @@
       "destination": "/api/public/rss.xml"
     },
     {
-      "source": "/((?!api/|assets/|uploads/|favicon\\.svg|robots\\.txt|sitemap\\.xml|rss\\.xml).*)",
+      "source": "/((?!api/|assets/|favicon\\.svg|robots\\.txt|sitemap\\.xml|rss\\.xml).*)",
       "destination": "/index.html"
     }
   ]

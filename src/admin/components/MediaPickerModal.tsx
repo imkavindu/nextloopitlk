@@ -1,133 +1,49 @@
 import { useEffect, useState } from 'react';
 import { Check, Image as ImageIcon, Loader2, Search, Upload, X } from 'lucide-react';
-import { listMedia, uploadMedia, type MediaAssetRecord } from '../api';
-
-export async function prepareImageForUpload(
-  file: File,
-  optimize: boolean
-): Promise<{
-  originalName: string;
-  mimeType: string;
-  dataBase64: string;
-  width: number | null;
-  height: number | null;
-}> {
-  const readAsDataUrl = (blob: Blob) =>
-    new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('Failed to read selected file.'));
-      reader.readAsDataURL(blob);
-    });
-
-  if (!optimize || file.type === 'image/avif') {
-    const dataBase64 = await readAsDataUrl(file);
-    return {
-      originalName: file.name,
-      mimeType: file.type,
-      dataBase64,
-      width: null,
-      height: null,
-    };
-  }
-
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = async () => {
-      try {
-        URL.revokeObjectURL(objectUrl);
-        const maxWidth = 2000;
-        const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
-        const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
-        const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
-
-        // Only re-encode when downscaling or large PNG/JPEG
-        if (scale === 1 && file.size <= 350 * 1024) {
-          const rawUrl = await readAsDataUrl(file);
-          resolve({
-            originalName: file.name,
-            mimeType: file.type,
-            dataBase64: rawUrl,
-            width: img.naturalWidth,
-            height: img.naturalHeight,
-          });
-          return;
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          const rawUrl = await readAsDataUrl(file);
-          resolve({
-            originalName: file.name,
-            mimeType: file.type,
-            dataBase64: rawUrl,
-            width: img.naturalWidth,
-            height: img.naturalHeight,
-          });
-          return;
-        }
-
-        ctx.drawImage(img, 0, 0, targetW, targetH);
-        const dataUrl = canvas.toDataURL('image/webp', 0.86);
-        const baseName = file.name.replace(/\.[^.]+$/, '') || 'upload';
-        resolve({
-          originalName: `${baseName}.webp`,
-          mimeType: 'image/webp',
-          dataBase64: dataUrl,
-          width: targetW,
-          height: targetH,
-        });
-      } catch (err) {
-        reject(err);
-      }
-    };
-    img.onerror = async () => {
-      URL.revokeObjectURL(objectUrl);
-      try {
-        const rawUrl = await readAsDataUrl(file);
-        resolve({
-          originalName: file.name,
-          mimeType: file.type,
-          dataBase64: rawUrl,
-          width: null,
-          height: null,
-        });
-      } catch (err) {
-        reject(err);
-      }
-    };
-    img.src = objectUrl;
-  });
-}
+import {
+  listMedia,
+  MEDIA_FOLDERS,
+  uploadMediaFile,
+  type MediaAssetRecord,
+  type MediaFolder,
+  type StorageMode,
+} from '../api';
+import { optimizeCloudinaryUrl } from '../../lib/cloudinaryUrl';
 
 export function MediaPickerModal({
   open,
   onClose,
   onSelect,
   title = 'Select Media Asset',
+  defaultFolder = 'general',
 }: {
   open: boolean;
   onClose: () => void;
   onSelect: (asset: MediaAssetRecord) => void;
   title?: string;
+  defaultFolder?: MediaFolder;
 }) {
   const [assets, setAssets] = useState<MediaAssetRecord[]>([]);
+  const [storageMode, setStorageMode] = useState<StorageMode>('cloudinary');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [optimize, setOptimize] = useState(true);
   const [q, setQ] = useState('');
+  const [filterFolder, setFilterFolder] = useState<string>(defaultFolder);
+  const [uploadFolder, setUploadFolder] = useState<MediaFolder>(defaultFolder);
   const [error, setError] = useState('');
 
-  const load = async (search = q) => {
+  useEffect(() => {
+    setUploadFolder(defaultFolder);
+    setFilterFolder(defaultFolder);
+  }, [defaultFolder]);
+
+  const load = async (search = q, folder = filterFolder) => {
     setLoading(true);
     setError('');
     try {
-      const data = await listMedia({ q: search, limit: 24 });
+      const data = await listMedia({ q: search, folder, limit: 24 });
       setAssets(data.assets);
+      setStorageMode(data.storageMode);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load media library.');
     } finally {
@@ -137,10 +53,10 @@ export function MediaPickerModal({
 
   useEffect(() => {
     if (open) {
-      void load('');
+      void load('', filterFolder);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, filterFolder]);
 
   if (!open) return null;
 
@@ -150,10 +66,10 @@ export function MediaPickerModal({
     setUploading(true);
     setError('');
     try {
-      const prepared = await prepareImageForUpload(file, optimize);
-      const { asset } = await uploadMedia({
-        ...prepared,
-        altText: prepared.originalName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+      const { asset } = await uploadMediaFile({
+        file,
+        folder: uploadFolder,
+        altText: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
       });
       onSelect(asset);
       onClose();
@@ -190,7 +106,7 @@ export function MediaPickerModal({
         </div>
 
         <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)]">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -200,42 +116,65 @@ export function MediaPickerModal({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
-                    void load(q);
+                    void load(q, filterFolder);
                   }
                 }}
                 placeholder="Search media..."
                 className="bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg pl-8 pr-3 py-1.5 text-xs"
               />
             </div>
+            <select
+              value={filterFolder}
+              onChange={(e) => setFilterFolder(e.target.value)}
+              aria-label="Filter by folder"
+              className="bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">All folders</option>
+              {MEDIA_FOLDERS.map((f) => (
+                <option key={f} value={f}>
+                  nextloopit/{f}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
-              onClick={() => void load(q)}
+              onClick={() => void load(q, filterFolder)}
               className="btn-secondary px-3 py-1.5 rounded-lg text-xs"
             >
               Filter
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-              <input
-                type="checkbox"
-                checked={optimize}
-                onChange={(e) => setOptimize(e.target.checked)}
-              />
-              Optimize (WebP max 2000px)
-            </label>
-            <label className="btn-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={uploadFolder}
+              onChange={(e) => setUploadFolder(e.target.value as MediaFolder)}
+              aria-label="Target upload folder"
+              className="bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5 text-xs"
+            >
+              {MEDIA_FOLDERS.map((f) => (
+                <option key={f} value={f}>
+                  Upload to nextloopit/{f}
+                </option>
+              ))}
+            </select>
+            <label
+              className={`btn-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+                storageMode === 'unconfigured' || uploading
+                  ? 'opacity-50 cursor-not-allowed'
+                  : 'cursor-pointer'
+              }`}
+            >
               {uploading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Upload className="w-3.5 h-3.5" />
               )}
-              <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
+              <span>{uploading ? 'Uploading...' : 'Upload to Cloudinary'}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/avif"
-                disabled={uploading}
+                disabled={uploading || storageMode === 'unconfigured'}
                 onChange={(e) => void handleUpload(e.target.files)}
                 className="hidden"
               />
@@ -244,6 +183,13 @@ export function MediaPickerModal({
         </div>
 
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
+          {storageMode === 'unconfigured' && (
+            <div className="rounded-xl p-3 bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
+              Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+              `CLOUDINARY_API_SECRET`) are not configured on the server yet.
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl p-3 bg-red-500/10 border border-red-500/25 text-xs text-red-400">
               {error}
@@ -256,7 +202,8 @@ export function MediaPickerModal({
             </div>
           ) : assets.length === 0 ? (
             <div className="py-12 text-center text-xs text-[var(--text-muted)]">
-              No media assets found. Upload a JPEG, PNG, WebP, or AVIF image above.
+              No media assets found in this view. Switch folders or upload a JPEG, PNG, WebP, or
+              AVIF image above.
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -272,8 +219,9 @@ export function MediaPickerModal({
                 >
                   <div className="aspect-[16/10] bg-[var(--bg-elevated)] overflow-hidden relative">
                     <img
-                      src={asset.url}
+                      src={optimizeCloudinaryUrl(asset.url, 'thumbnail')}
                       alt={asset.altText || asset.originalName}
+                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                     <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-black/45 flex items-center justify-center text-white text-xs font-semibold gap-1">
@@ -284,7 +232,8 @@ export function MediaPickerModal({
                     <div className="text-xs font-medium text-[var(--text-primary)] truncate">
                       {asset.originalName}
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                    <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                      {asset.folder} ·{' '}
                       {asset.width && asset.height ? `${asset.width}×${asset.height} · ` : ''}
                       {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB
                     </div>

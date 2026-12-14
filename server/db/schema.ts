@@ -117,11 +117,15 @@ export const mediaAssets = pgTable(
   'media_assets',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    provider: text('provider').notNull().default('cloudinary'),
+    cloudinaryAssetId: text('cloudinary_asset_id'),
     filename: text('filename').notNull(),
     originalName: text('original_name').notNull(),
     storageKey: text('storage_key').notNull().unique(),
     url: text('url').notNull(),
     mimeType: text('mime_type').notNull(),
+    format: text('format'),
+    folder: text('folder').notNull().default('general'),
     sizeBytes: integer('size_bytes').notNull(),
     width: integer('width'),
     height: integer('height'),
@@ -130,7 +134,10 @@ export const mediaAssets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('idx_media_created_at').on(table.createdAt)]
+  (table) => [
+    index('idx_media_created_at').on(table.createdAt),
+    index('idx_media_folder').on(table.folder, table.createdAt),
+  ]
 );
 
 // =============================================================================

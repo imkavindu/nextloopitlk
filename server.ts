@@ -6,6 +6,7 @@ import { handleContactSubmission } from './server/lib/contactHandler';
 import { handleChatRequest } from './server/lib/chatHandler';
 import { handleAuthHttp } from './server/lib/authHttp';
 import { handleAdminRequest } from './server/lib/adminRouter';
+import { handleMediaMultipartUpload } from './server/lib/admin/mediaHandler';
 import { handlePublicRequest } from './server/lib/publicRouter';
 import { getClientIp } from './server/lib/security';
 
@@ -28,23 +29,23 @@ app.use((req, res, next) => {
   next();
 });
 
-// Mount Better Auth handler BEFORE express.json() so it handles request bodies directly.
+// Mount Better Auth and binary multipart uploads BEFORE express.json()
 app.all('/api/auth/*', async (req, res) => {
   await handleAuthHttp(req, res);
 });
 
-app.use(express.json({ limit: '4.5mb' }));
+app.post('/api/admin/media/upload', async (req, res) => {
+  const clientIp = getClientIp(req.headers, req.ip || 'unknown');
+  const result = await handleMediaMultipartUpload(req, clientIp);
+  if (result.headers) {
+    for (const [k, v] of Object.entries(result.headers)) {
+      res.setHeader(k, v);
+    }
+  }
+  res.status(result.status).json(result.body);
+});
 
-// Serve locally uploaded media files during development (R2 serves production)
-app.use(
-  '/uploads',
-  express.static(path.join(process.cwd(), 'public', 'uploads'), {
-    setHeaders: (res) => {
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Content-Disposition', 'inline');
-    },
-  })
-);
+app.use(express.json({ limit: '512kb' }));
 
 // Minimal health check — never expose environment variable metadata
 app.get('/api/health', (_req, res) => {

@@ -1,17 +1,21 @@
-import crypto from 'node:crypto';
-import type { IncomingHttpHeaders } from 'node:http';
-import { count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
+import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { AppDatabase } from '../../db';
+import { DatabaseUnavailableError, getDb, type AppDatabase } from '../../db';
 import { blogPosts, mediaAssets, projectImages, projects } from '../../db/schema';
+import { getAuthenticatedStaff, verifyTrustedOrigin } from '../auth';
 import type { HandlerResponse } from '../contactHandler';
-import { hasPermission, writeAuditLog, type Permission } from '../rbac';
 import { MediaValidationError, validateAndInspectImage } from '../mediaValidation';
+import { hasPermission, writeAuditLog, type Permission } from '../rbac';
+import { checkRateLimit } from '../security';
 import {
-  deleteMediaObject,
+  deleteCloudinaryAsset,
   getStorageMode,
-  putMediaObject,
+  isMediaFolder,
+  MEDIA_FOLDERS,
   StorageUnavailableError,
+  uploadImageToCloudinary,
+  type MediaFolder,
 } from '../storage';
 
 export interface MediaRouteContext {
@@ -25,19 +29,22 @@ export interface MediaRouteContext {
   clientIp: string;
 }
 
-const uploadMediaSchema = z.object({
-  originalName: z.string().trim().min(1).max(200),
-  mimeType: z.string().trim().max(80).optional(),
-  dataBase64: z.string().min(16).max(5_500_000),
-  altText: z.string().trim().max(300).optional(),
-  width: z.number().int().positive().max(25000).nullable().optional(),
-  height: z.number().int().positive().max(25000).nullable().optional(),
-});
+const MAX_MULTIPART_BYTES = 3_670_016; // 3.5 MB transport ceiling for 3 MB max image + multipart headers
+const UPLOAD_RATE_LIMIT = 30;
+const UPLOAD_RATE_WINDOW_MS = 10 * 60 * 1000;
 
 const patchMediaSchema = z.object({
   altText: z.string().trim().max(300).optional(),
   originalName: z.string().trim().min(1).max(200).optional(),
 });
+
+class PayloadTooLargeError extends Error {
+  readonly status = 413;
+  constructor(message = 'Upload payload exceeds maximum 3.5 MB transport limit.') {
+    super(message);
+    this.name = 'PayloadTooLargeError';
+  }
+}
 
 function firstQuery(val: string | string[] | undefined): string {
   if (Array.isArray(val)) return val[0] ?? '';
@@ -51,6 +58,35 @@ function forbidden(permission: Permission): HandlerResponse {
 function sanitizeBaseName(name: string): string {
   const noDir = name.split(/[/\\]/).pop() || 'image';
   return noDir.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 120) || 'image';
+}
+
+function serializeMediaAsset(row: typeof mediaAssets.$inferSelect, referenceCount: number) {
+  return {
+    ...row,
+    publicId: row.storageKey,
+    referenceCount,
+  };
+}
+
+async function readBoundedRequestBuffer(req: IncomingMessage, maxBytes: number): Promise<Buffer> {
+  const lenHeader = Number(req.headers['content-length'] || 0);
+  if (lenHeader > maxBytes) {
+    throw new PayloadTooLargeError();
+  }
+
+  const chunks: Buffer[] = [];
+  let total = 0;
+
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > maxBytes) {
+      throw new PayloadTooLargeError();
+    }
+    chunks.push(buf);
+  }
+
+  return Buffer.concat(chunks, total);
 }
 
 async function computeAssetReferences(db: AppDatabase, assetId: string, url: string) {
@@ -95,6 +131,188 @@ async function computeAssetReferences(db: AppDatabase, assetId: string, url: str
   };
 }
 
+/**
+ * Authenticated streaming multipart/form-data upload endpoint (`/api/admin/media/upload`).
+ * Validates magic bytes, size, dimensions, folder classification, and stores directly in Cloudinary.
+ */
+export async function handleMediaMultipartUpload(
+  req: IncomingMessage,
+  clientIp: string
+): Promise<HandlerResponse> {
+  if (!verifyTrustedOrigin(req.headers)) {
+    return { status: 403, body: { error: 'Untrusted request origin.' } };
+  }
+
+  const authResult = await getAuthenticatedStaff(req.headers);
+  if ('error' in authResult) {
+    return { status: authResult.status, body: { error: authResult.error } };
+  }
+
+  const staff = authResult.user;
+  if (!hasPermission(staff.role, 'media:upload')) {
+    return forbidden('media:upload');
+  }
+
+  const rl = await checkRateLimit(
+    `media:upload:${staff.id}`,
+    UPLOAD_RATE_LIMIT,
+    UPLOAD_RATE_WINDOW_MS
+  );
+  const rateHeaders: Record<string, string> = {
+    'X-RateLimit-Limit': String(rl.limit),
+    'X-RateLimit-Remaining': String(rl.remaining),
+    'X-RateLimit-Reset': String(Math.ceil(rl.resetMs / 1000)),
+  };
+  if (!rl.allowed) {
+    const retryAfter = Math.max(1, Math.ceil((rl.resetMs - Date.now()) / 1000));
+    return {
+      status: 429,
+      headers: { ...rateHeaders, 'Retry-After': String(retryAfter) },
+      body: { error: 'Media upload rate limit reached. Please wait a few minutes and try again.' },
+    };
+  }
+
+  const contentType = String(req.headers['content-type'] || '');
+  if (!contentType.toLowerCase().startsWith('multipart/form-data')) {
+    return {
+      status: 415,
+      headers: rateHeaders,
+      body: { error: 'Unsupported media upload encoding. Send multipart/form-data with a file field.' },
+    };
+  }
+
+  try {
+    const rawBuffer = await readBoundedRequestBuffer(req, MAX_MULTIPART_BYTES);
+    const formRequest = new Request('http://localhost/api/admin/media/upload', {
+      method: 'POST',
+      headers: { 'content-type': contentType },
+      body: new Uint8Array(rawBuffer),
+    });
+
+    const form = await formRequest.formData();
+    const rawFile = form.get('file');
+    if (!(rawFile instanceof Blob)) {
+      return {
+        status: 400,
+        headers: rateHeaders,
+        body: { error: 'Missing required "file" field in multipart upload.' },
+      };
+    }
+
+    const rawFolder = form.get('folder');
+    let folder: MediaFolder = 'general';
+    if (typeof rawFolder === 'string' && rawFolder.trim()) {
+      const candidate = rawFolder.trim().toLowerCase();
+      if (!isMediaFolder(candidate)) {
+        return {
+          status: 400,
+          headers: rateHeaders,
+          body: {
+            error: `Invalid media folder "${rawFolder}". Allowed folders: ${MEDIA_FOLDERS.join(', ')}.`,
+          },
+        };
+      }
+      folder = candidate;
+    }
+
+    const rawAlt = form.get('altText');
+    const altText = typeof rawAlt === 'string' ? rawAlt.trim().slice(0, 300) : '';
+
+    const rawWidth = form.get('width');
+    const rawHeight = form.get('height');
+    const hintWidth = typeof rawWidth === 'string' && rawWidth.trim() ? Number(rawWidth) : null;
+    const hintHeight = typeof rawHeight === 'string' && rawHeight.trim() ? Number(rawHeight) : null;
+
+    const buffer = Buffer.from(await rawFile.arrayBuffer());
+    const inspected = validateAndInspectImage(buffer, rawFile.type || undefined, {
+      width: Number.isFinite(hintWidth) ? hintWidth : null,
+      height: Number.isFinite(hintHeight) ? hintHeight : null,
+    });
+
+    const db = getDb();
+    const uploaded = await uploadImageToCloudinary({
+      buffer,
+      folder,
+      ext: inspected.ext,
+    });
+
+    const originalName = sanitizeBaseName(
+      rawFile instanceof File && rawFile.name ? rawFile.name : `upload.${inspected.ext}`
+    );
+    const filename = `${uploaded.publicId.split('/').pop() || 'asset'}.${uploaded.format}`;
+
+    let created: typeof mediaAssets.$inferSelect;
+    try {
+      const [row] = await db
+        .insert(mediaAssets)
+        .values({
+          provider: 'cloudinary',
+          cloudinaryAssetId: uploaded.assetId,
+          filename,
+          originalName,
+          storageKey: uploaded.publicId,
+          url: uploaded.secureUrl,
+          mimeType: inspected.mimeType,
+          format: uploaded.format,
+          folder: uploaded.folder,
+          sizeBytes: uploaded.bytes || inspected.sizeBytes,
+          width: uploaded.width ?? inspected.width,
+          height: uploaded.height ?? inspected.height,
+          altText,
+          uploadedById: staff.id,
+        })
+        .returning();
+      created = row;
+    } catch (dbErr) {
+      // Prevent orphaned Cloudinary objects when Neon DB persistence fails
+      await deleteCloudinaryAsset(uploaded.publicId).catch(() => {});
+      throw dbErr;
+    }
+
+    await writeAuditLog({
+      db,
+      actorId: staff.id,
+      actorEmail: staff.email,
+      actorRole: staff.role,
+      action: 'media.uploaded',
+      resourceType: 'media_assets',
+      resourceId: created.id,
+      metadata: {
+        provider: 'cloudinary',
+        publicId: created.storageKey,
+        folder: created.folder,
+        format: created.format,
+        sizeBytes: created.sizeBytes,
+      },
+      ipAddress: clientIp,
+    });
+
+    return {
+      status: 201,
+      headers: rateHeaders,
+      body: {
+        asset: serializeMediaAsset(created, 0),
+        storageMode: 'cloudinary',
+      },
+    };
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return { status: 413, headers: rateHeaders, body: { error: err.message } };
+    }
+    if (err instanceof MediaValidationError) {
+      return { status: err.status, headers: rateHeaders, body: { error: err.message } };
+    }
+    if (err instanceof StorageUnavailableError) {
+      return { status: err.status, headers: rateHeaders, body: { error: err.message } };
+    }
+    if (err instanceof DatabaseUnavailableError) {
+      return { status: err.status, headers: rateHeaders, body: { error: err.message } };
+    }
+    console.error('[media-upload] Error:', err instanceof Error ? err.message : 'UnknownError');
+    return { status: 500, headers: rateHeaders, body: { error: 'Media upload failed.' } };
+  }
+}
+
 export async function handleMediaRoutes(ctx: MediaRouteContext): Promise<HandlerResponse | null> {
   const { db, staff, method, cleanPath, query, body, clientIp } = ctx;
 
@@ -114,13 +332,25 @@ export async function handleMediaRoutes(ctx: MediaRouteContext): Promise<Handler
       if (denied) return denied;
 
       const q = firstQuery(query?.q).trim();
+      const folderParam = firstQuery(query?.folder).trim().toLowerCase();
       const page = Math.max(1, Number(firstQuery(query?.page)) || 1);
       const limit = Math.min(48, Math.max(1, Number(firstQuery(query?.limit)) || 24));
       const offset = (page - 1) * limit;
 
-      const whereClause = q
-        ? or(ilike(mediaAssets.originalName, `%${q}%`), ilike(mediaAssets.altText, `%${q}%`))
-        : undefined;
+      const conditions = [];
+      if (q) {
+        conditions.push(
+          or(
+            ilike(mediaAssets.originalName, `%${q}%`),
+            ilike(mediaAssets.altText, `%${q}%`),
+            ilike(mediaAssets.storageKey, `%${q}%`)
+          )
+        );
+      }
+      if (folderParam && folderParam !== 'all' && isMediaFolder(folderParam)) {
+        conditions.push(eq(mediaAssets.folder, folderParam));
+      }
+      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
       const [rows, [totalRow]] = await Promise.all([
         db
@@ -133,14 +363,10 @@ export async function handleMediaRoutes(ctx: MediaRouteContext): Promise<Handler
         db.select({ value: count() }).from(mediaAssets).where(whereClause),
       ]);
 
-      // Batch compute reference counts cleanly per page
       const enriched = await Promise.all(
         rows.map(async (row) => {
           const refs = await computeAssetReferences(db, row.id, row.url);
-          return {
-            ...row,
-            referenceCount: refs.posts.length + refs.projects.length,
-          };
+          return serializeMediaAsset(row, refs.posts.length + refs.projects.length);
         })
       );
 
@@ -156,75 +382,15 @@ export async function handleMediaRoutes(ctx: MediaRouteContext): Promise<Handler
       };
     }
 
-    // POST /api/admin/media
+    // Legacy JSON POST /api/admin/media is superseded by streaming multipart POST /api/admin/media/upload
     if (cleanPath === '/media' && method === 'POST') {
       const denied = requirePerm('media:upload');
       if (denied) return denied;
-
-      const parsed = uploadMediaSchema.safeParse(body);
-      if (!parsed.success) {
-        return {
-          status: 400,
-          body: { error: parsed.error.issues[0]?.message || 'Invalid media upload payload.' },
-        };
-      }
-
-      const cleanBase64 = parsed.data.dataBase64.replace(/^data:[^;]+;base64,/, '').trim();
-      const buffer = Buffer.from(cleanBase64, 'base64');
-
-      const inspected = validateAndInspectImage(buffer, parsed.data.mimeType, {
-        width: parsed.data.width ?? null,
-        height: parsed.data.height ?? null,
-      });
-
-      const fileUuid = crypto.randomUUID();
-      const filename = `${fileUuid}.${inspected.ext}`;
-      const storageKey = `media/${filename}`;
-
-      const stored = await putMediaObject({
-        storageKey,
-        buffer,
-        contentType: inspected.mimeType,
-      });
-
-      const [created] = await db
-        .insert(mediaAssets)
-        .values({
-          filename,
-          originalName: sanitizeBaseName(parsed.data.originalName),
-          storageKey,
-          url: stored.url,
-          mimeType: inspected.mimeType,
-          sizeBytes: inspected.sizeBytes,
-          width: inspected.width,
-          height: inspected.height,
-          altText: parsed.data.altText ?? '',
-          uploadedById: staff.id,
-        })
-        .returning();
-
-      await writeAuditLog({
-        db,
-        actorId: staff.id,
-        actorEmail: staff.email,
-        actorRole: staff.role,
-        action: 'media.uploaded',
-        resourceType: 'media_assets',
-        resourceId: created.id,
-        metadata: {
-          filename: created.filename,
-          mimeType: created.mimeType,
-          sizeBytes: created.sizeBytes,
-          storageMode: stored.mode,
-        },
-        ipAddress: clientIp,
-      });
-
       return {
-        status: 201,
+        status: 415,
         body: {
-          asset: { ...created, referenceCount: 0 },
-          storageMode: stored.mode,
+          error:
+            'JSON Base64 media uploads are disabled. Submit multipart/form-data to POST /api/admin/media/upload.',
         },
       };
     }
@@ -270,7 +436,9 @@ export async function handleMediaRoutes(ctx: MediaRouteContext): Promise<Handler
       const refs = await computeAssetReferences(db, updated.id, updated.url);
       return {
         status: 200,
-        body: { asset: { ...updated, referenceCount: refs.posts.length + refs.projects.length } },
+        body: {
+          asset: serializeMediaAsset(updated, refs.posts.length + refs.projects.length),
+        },
       };
     }
 
@@ -304,24 +472,31 @@ export async function handleMediaRoutes(ctx: MediaRouteContext): Promise<Handler
         };
       }
 
-      // If forced, clear URL columns that aren't cascade-set-null automatically
+      // Delete from Cloudinary first so CDN assets are invalidated cleanly before DB record removal
+      if (existing.provider === 'cloudinary' || !existing.url.startsWith('/uploads/')) {
+        await deleteCloudinaryAsset(existing.storageKey);
+      }
+
       if (force) {
         await Promise.all([
           db
             .update(blogPosts)
             .set({ featuredImageUrl: null, featuredImageId: null })
-            .where(sql`${blogPosts.featuredImageId} = ${existing.id} OR ${blogPosts.featuredImageUrl} = ${existing.url}`),
+            .where(
+              sql`${blogPosts.featuredImageId} = ${existing.id} OR ${blogPosts.featuredImageUrl} = ${existing.url} OR ${blogPosts.ogImageUrl} = ${existing.url}`
+            ),
           db
             .update(projects)
             .set({ coverImageUrl: null, coverImageId: null })
-            .where(sql`${projects.coverImageId} = ${existing.id} OR ${projects.coverImageUrl} = ${existing.url}`),
+            .where(
+              sql`${projects.coverImageId} = ${existing.id} OR ${projects.coverImageUrl} = ${existing.url} OR ${projects.logoUrl} = ${existing.url} OR ${projects.ogImageUrl} = ${existing.url}`
+            ),
           db
             .delete(projectImages)
             .where(sql`${projectImages.mediaAssetId} = ${existing.id} OR ${projectImages.imageUrl} = ${existing.url}`),
         ]);
       }
 
-      await deleteMediaObject(existing.storageKey);
       await db.delete(mediaAssets).where(eq(mediaAssets.id, existing.id));
 
       await writeAuditLog({
@@ -332,7 +507,11 @@ export async function handleMediaRoutes(ctx: MediaRouteContext): Promise<Handler
         action: 'media.deleted',
         resourceType: 'media_assets',
         resourceId: existing.id,
-        metadata: { filename: existing.filename, forced: force },
+        metadata: {
+          provider: existing.provider,
+          publicId: existing.storageKey,
+          forced: force,
+        },
         ipAddress: clientIp,
       });
 

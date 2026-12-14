@@ -209,6 +209,7 @@ export function RichTextEditor({
         open={mediaOpen}
         onClose={() => setMediaOpen(false)}
         title="Insert Image into Article"
+        defaultFolder="blog"
         onSelect={(asset) => {
           editor
             .chain()

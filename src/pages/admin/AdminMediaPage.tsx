@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Cloud,
   Copy,
-  HardDrive,
+  Info,
   Loader2,
   Search,
   ShieldAlert,
@@ -16,13 +17,15 @@ import {
   ApiError,
   deleteMedia,
   listMedia,
+  MEDIA_FOLDERS,
   updateMedia,
-  uploadMedia,
+  uploadMediaFile,
   type MediaAssetRecord,
+  type MediaFolder,
   type MediaReferences,
   type StorageMode,
 } from '../../admin/api';
-import { prepareImageForUpload } from '../../admin/components/MediaPickerModal';
+import { optimizeCloudinaryUrl } from '../../lib/cloudinaryUrl';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -37,13 +40,14 @@ export const AdminMediaPage = () => {
   const canDelete = hasPermission('media:delete');
 
   const [assets, setAssets] = useState<MediaAssetRecord[]>([]);
-  const [storageMode, setStorageMode] = useState<StorageMode>('local');
+  const [storageMode, setStorageMode] = useState<StorageMode>('cloudinary');
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
+  const [folderFilter, setFolderFilter] = useState<string>('all');
+  const [uploadFolder, setUploadFolder] = useState<MediaFolder>('general');
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const [optimizeOnUpload, setOptimizeOnUpload] = useState(true);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -60,7 +64,12 @@ export const AdminMediaPage = () => {
     setLoading(true);
     setError('');
     try {
-      const data = await listMedia({ q: q || undefined, page, limit: 24 });
+      const data = await listMedia({
+        q: q || undefined,
+        folder: folderFilter,
+        page,
+        limit: 24,
+      });
       setAssets(data.assets);
       setTotal(data.total);
       setStorageMode(data.storageMode);
@@ -74,7 +83,7 @@ export const AdminMediaPage = () => {
   useEffect(() => {
     void loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canRead, page, q]);
+  }, [canRead, page, q, folderFilter]);
 
   const handleFileUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -82,16 +91,18 @@ export const AdminMediaPage = () => {
     setError('');
     setMsg('');
     try {
-      let count = 0;
+      let uploadedCount = 0;
       for (const file of Array.from(files)) {
-        const prepared = await prepareImageForUpload(file, optimizeOnUpload);
-        await uploadMedia({
-          ...prepared,
-          altText: prepared.originalName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+        await uploadMediaFile({
+          file,
+          folder: uploadFolder,
+          altText: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
         });
-        count += 1;
+        uploadedCount += 1;
       }
-      setMsg(`Uploaded ${count} image${count === 1 ? '' : 's'} cleanly.`);
+      setMsg(
+        `Uploaded ${uploadedCount} image${uploadedCount === 1 ? '' : 's'} to Cloudinary (nextloopit/${uploadFolder}).`
+      );
       setPage(1);
       await loadData();
     } catch (err) {
@@ -120,7 +131,7 @@ export const AdminMediaPage = () => {
     try {
       await deleteMedia(asset.id, force);
       setDeleteDialog(null);
-      setMsg(`Removed "${asset.originalName}".`);
+      setMsg(`Removed "${asset.originalName}" and invalidated CDN cache.`);
       await loadData();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -170,21 +181,40 @@ export const AdminMediaPage = () => {
                   setQ(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search filenames or alt text..."
+                placeholder="Search filenames, public ID, or alt text..."
                 className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg pl-9 pr-3 py-2 text-sm"
               />
             </div>
 
+            <select
+              value={folderFilter}
+              onChange={(e) => {
+                setFolderFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by Cloudinary folder"
+              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm"
+            >
+              <option value="all">All folders</option>
+              {MEDIA_FOLDERS.map((f) => (
+                <option key={f} value={f}>
+                  nextloopit/{f}
+                </option>
+              ))}
+            </select>
+
             <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-              <HardDrive className="w-3.5 h-3.5 text-[#078CE5]" />
+              <Cloud
+                className={`w-3.5 h-3.5 ${
+                  storageMode === 'cloudinary' ? 'text-[#00B69B]' : 'text-amber-400'
+                }`}
+              />
               <span>
-                Storage:{' '}
+                Provider:{' '}
                 <strong className="font-mono text-[var(--text-primary)]">
-                  {storageMode === 'r2'
-                    ? 'Cloudflare R2'
-                    : storageMode === 'local'
-                      ? 'Local Dev (/uploads)'
-                      : 'R2 Required (Unconfigured)'}
+                  {storageMode === 'cloudinary'
+                    ? 'Cloudinary Ready'
+                    : 'Cloudinary Configuration Required'}
                 </strong>
               </span>
             </div>
@@ -192,16 +222,26 @@ export const AdminMediaPage = () => {
 
           {canUpload && (
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <input
-                  type="checkbox"
-                  checked={optimizeOnUpload}
-                  onChange={(e) => setOptimizeOnUpload(e.target.checked)}
-                />
-                Auto-optimize to WebP (max 2000px)
-              </label>
+              <select
+                value={uploadFolder}
+                onChange={(e) => setUploadFolder(e.target.value as MediaFolder)}
+                aria-label="Target Cloudinary upload folder"
+                className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs font-mono"
+              >
+                {MEDIA_FOLDERS.map((f) => (
+                  <option key={f} value={f}>
+                    Folder: nextloopit/{f}
+                  </option>
+                ))}
+              </select>
 
-              <label className="btn-primary px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+              <label
+                className={`btn-primary px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+                  storageMode === 'unconfigured' || uploading
+                    ? 'opacity-50 cursor-not-allowed'
+                    : 'cursor-pointer'
+                }`}
+              >
                 {uploading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
@@ -212,7 +252,7 @@ export const AdminMediaPage = () => {
                   type="file"
                   multiple
                   accept="image/jpeg,image/png,image/webp,image/avif"
-                  disabled={uploading}
+                  disabled={uploading || storageMode === 'unconfigured'}
                   onChange={(e) => void handleFileUpload(e.target.files)}
                   className="hidden"
                 />
@@ -223,10 +263,20 @@ export const AdminMediaPage = () => {
 
         {storageMode === 'unconfigured' && (
           <div className="rounded-xl p-4 bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
-            Production uploads require Cloudflare R2 credentials (`R2_ACCOUNT_ID`,
-            `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`).
+            Cloudinary storage is not configured on the server yet. Set `CLOUDINARY_CLOUD_NAME`,
+            `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_FOLDER=nextloopit` in
+            your environment to enable authenticated server-side uploads.
           </div>
         )}
+
+        <div className="rounded-xl p-3.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-[#078CE5] shrink-0 mt-0.5" />
+          <span>
+            Cloudinary delivery URLs are hosted on public CDN endpoints (`upload` delivery type).
+            Do not upload confidential client material or unapproved project screenshots before
+            publication approval.
+          </span>
+        </div>
 
         {error && (
           <div className="rounded-xl p-3.5 bg-red-500/10 border border-red-500/25 text-xs text-red-400">
@@ -249,8 +299,8 @@ export const AdminMediaPage = () => {
           <div className="surface-card rounded-xl p-12 text-center space-y-2">
             <p className="text-sm font-medium text-[var(--text-primary)]">No media assets yet</p>
             <p className="text-xs text-[var(--text-muted)]">
-              Upload JPEG, PNG, WebP, or AVIF images (up to 3 MB) to reuse across articles and
-              projects.
+              Upload JPEG, PNG, WebP, or AVIF images (up to 3 MB) to Cloudinary folders for reuse
+              across articles, logos, projects, and SEO cards.
             </p>
           </div>
         ) : (
@@ -265,7 +315,7 @@ export const AdminMediaPage = () => {
                   <div>
                     <div className="aspect-[16/10] bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] overflow-hidden">
                       <img
-                        src={asset.url}
+                        src={optimizeCloudinaryUrl(asset.url, 'thumbnail')}
                         alt={asset.altText || asset.originalName}
                         loading="lazy"
                         className="w-full h-full object-cover"
@@ -277,11 +327,14 @@ export const AdminMediaPage = () => {
                           {asset.originalName}
                         </h3>
                         <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-muted)] shrink-0">
-                          {asset.mimeType.replace('image/', '')}
+                          {asset.format || asset.mimeType.replace('image/', '')}
                         </span>
                       </div>
 
-                      <div className="text-[11px] font-mono text-[var(--text-muted)] flex flex-wrap gap-x-3 gap-y-1">
+                      <div className="text-[11px] font-mono text-[var(--text-muted)] flex flex-wrap gap-x-2.5 gap-y-1">
+                        <span className="px-1.5 py-0.5 rounded bg-[#078ce5]/10 text-[#078CE5]">
+                          {asset.folder}
+                        </span>
                         <span>{formatBytes(asset.sizeBytes)}</span>
                         {asset.width && asset.height && (
                           <span>
@@ -289,6 +342,10 @@ export const AdminMediaPage = () => {
                           </span>
                         )}
                         <span>{asset.referenceCount ?? 0} refs</span>
+                      </div>
+
+                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                        ID: {asset.publicId || asset.storageKey}
                       </div>
 
                       {isEditing ? (
@@ -469,8 +526,9 @@ export const AdminMediaPage = () => {
                   Are you sure you want to delete{' '}
                   <strong className="text-[var(--text-primary)]">
                     {deleteDialog.asset.originalName}
-                  </strong>
-                  ? Active article or project references will be checked before removal.
+                  </strong>{' '}
+                  from Cloudinary? Active article or project references will be checked before
+                  removal.
                 </p>
                 <div className="flex justify-end gap-2">
                   <button

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { PublicPostDetail, PublicPostSummary } from '../../lib/publicApi';
+import { optimizeCloudinaryUrl } from '../../lib/cloudinaryUrl';
 
 function formatPublishedDate(iso: string): string {
   const dt = new Date(iso);
@@ -58,7 +59,7 @@ export const FeaturedArticleCard = ({ article }: { article: PublicPostSummary })
     {article.featuredImageUrl && (
       <div className="aspect-[21/9] bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] overflow-hidden">
         <img
-          src={article.featuredImageUrl}
+          src={optimizeCloudinaryUrl(article.featuredImageUrl, 'card')}
           alt={article.title}
           loading="lazy"
           className="w-full h-full object-cover"
@@ -107,7 +108,7 @@ export const ArticleCard = ({ article }: { article: PublicPostSummary }) => (
       {article.featuredImageUrl && (
         <div className="aspect-[16/9] bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] overflow-hidden">
           <img
-            src={article.featuredImageUrl}
+            src={optimizeCloudinaryUrl(article.featuredImageUrl, 'card')}
             alt={article.title}
             loading="lazy"
             className="w-full h-full object-cover"
@@ -273,7 +274,7 @@ export const ArticleDetailLayout = ({
       {article.featuredImageUrl && (
         <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
           <img
-            src={article.featuredImageUrl}
+            src={optimizeCloudinaryUrl(article.featuredImageUrl, 'article')}
             alt={article.title}
             className="w-full max-h-[460px] object-cover"
           />

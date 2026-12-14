@@ -60,7 +60,12 @@ export const AdminProjectsPage = () => {
   const [saving, setSaving] = useState(false);
   const [previewProject, setPreviewProject] = useState<ProjectRecord | null>(null);
   const [mediaTarget, setMediaTarget] = useState<
-    { type: 'cover' } | { type: 'gallery'; index: number } | { type: 'galleryAdd' } | null
+    | { type: 'logo' }
+    | { type: 'cover' }
+    | { type: 'og' }
+    | { type: 'gallery'; index: number }
+    | { type: 'galleryAdd' }
+    | null
   >(null);
 
   const canRead = hasPermission('projects:read');
@@ -342,9 +347,18 @@ export const AdminProjectsPage = () => {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Logo URL (optional)
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                    Logo URL (optional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setMediaTarget({ type: 'logo' })}
+                    className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                  >
+                    <ImageIcon className="w-3 h-3" /> Choose Media
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={logoUrl}
@@ -561,13 +575,25 @@ export const AdminProjectsPage = () => {
                 placeholder="SEO Meta Description"
                 className="bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
               />
-              <input
-                type="text"
-                value={ogImageUrl}
-                onChange={(e) => setOgImageUrl(e.target.value)}
-                placeholder="OG Image URL"
-                className="bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-              />
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--text-muted)]">OG Image URL</span>
+                  <button
+                    type="button"
+                    onClick={() => setMediaTarget({ type: 'og' })}
+                    className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                  >
+                    <ImageIcon className="w-3 h-3" /> Choose Media
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={ogImageUrl}
+                  onChange={(e) => setOgImageUrl(e.target.value)}
+                  placeholder="OG Image URL"
+                  className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
+                />
+              </div>
             </div>
           </form>
         ) : (
@@ -754,11 +780,28 @@ export const AdminProjectsPage = () => {
         open={Boolean(mediaTarget)}
         onClose={() => setMediaTarget(null)}
         title={
-          mediaTarget?.type === 'cover' ? 'Select Project Cover Image' : 'Add Project Screenshot'
+          mediaTarget?.type === 'logo'
+            ? 'Select Project Logo'
+            : mediaTarget?.type === 'og'
+              ? 'Select Project OG Image'
+              : mediaTarget?.type === 'cover'
+                ? 'Select Project Cover Image'
+                : 'Add Project Screenshot'
+        }
+        defaultFolder={
+          mediaTarget?.type === 'logo'
+            ? 'logos'
+            : mediaTarget?.type === 'og'
+              ? 'seo'
+              : 'projects'
         }
         onSelect={(asset) => {
           if (!mediaTarget) return;
-          if (mediaTarget.type === 'cover') {
+          if (mediaTarget.type === 'logo') {
+            setLogoUrl(asset.url);
+          } else if (mediaTarget.type === 'og') {
+            setOgImageUrl(asset.url);
+          } else if (mediaTarget.type === 'cover') {
             setCoverImageUrl(asset.url);
           } else if (mediaTarget.type === 'galleryAdd') {
             setGallery((prev) => [

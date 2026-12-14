@@ -67,7 +67,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
   const [contentHtml, setContentHtml] = useState('<p></p>');
   const [contentJson, setContentJson] = useState<unknown>(null);
   const [featuredImageUrl, setFeaturedImageUrl] = useState('');
-  const [featuredMediaOpen, setFeaturedMediaOpen] = useState(false);
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<'featured' | 'og' | null>(null);
   const [categoryId, setCategoryId] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [status, setStatus] = useState<PostStatus>('draft');
@@ -680,7 +680,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
                       </label>
                       <button
                         type="button"
-                        onClick={() => setFeaturedMediaOpen(true)}
+                        onClick={() => setMediaPickerTarget('featured')}
                         className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
                       >
                         <ImageIcon className="w-3 h-3" /> Choose Media
@@ -690,7 +690,7 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
                       type="text"
                       value={featuredImageUrl}
                       onChange={(e) => setFeaturedImageUrl(e.target.value)}
-                      placeholder="https://... or /uploads/media/..."
+                      placeholder="https://res.cloudinary.com/..."
                       className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm"
                     />
                   </div>
@@ -714,13 +714,27 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
                     placeholder="Meta description"
                     className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
                   />
-                  <input
-                    type="text"
-                    value={ogImageUrl}
-                    onChange={(e) => setOgImageUrl(e.target.value)}
-                    placeholder="Social sharing OG image URL"
-                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                        Social Sharing OG Image
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setMediaPickerTarget('og')}
+                        className="text-[11px] font-medium text-[#078CE5] hover:underline inline-flex items-center gap-1"
+                      >
+                        <ImageIcon className="w-3 h-3" /> Choose Media
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={ogImageUrl}
+                      onChange={(e) => setOgImageUrl(e.target.value)}
+                      placeholder="https://res.cloudinary.com/..."
+                      className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
                   <input
                     type="text"
                     value={sourceUrl}
@@ -998,10 +1012,14 @@ export const AdminPostsPage = ({ initialTab = 'posts' }: { initialTab?: 'posts' 
       )}
 
       <MediaPickerModal
-        open={featuredMediaOpen}
-        onClose={() => setFeaturedMediaOpen(false)}
-        title="Select Featured Image"
-        onSelect={(asset) => setFeaturedImageUrl(asset.url)}
+        open={Boolean(mediaPickerTarget)}
+        onClose={() => setMediaPickerTarget(null)}
+        title={mediaPickerTarget === 'og' ? 'Select OG Social Image' : 'Select Featured Image'}
+        defaultFolder={mediaPickerTarget === 'og' ? 'seo' : 'blog'}
+        onSelect={(asset) => {
+          if (mediaPickerTarget === 'og') setOgImageUrl(asset.url);
+          else setFeaturedImageUrl(asset.url);
+        }}
       />
     </AdminLayout>
   );

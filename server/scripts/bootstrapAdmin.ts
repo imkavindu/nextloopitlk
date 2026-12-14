@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
+import readline from 'node:readline/promises';
 import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import { closeDb, getDb } from '../db';
@@ -7,23 +8,111 @@ import { accounts, projects, users, websiteSettings } from '../db/schema';
 import { seedRolesAndPermissions, writeAuditLog } from '../lib/rbac';
 import { PROJECT_REGISTRY } from '../../src/data/projects';
 
-async function bootstrap() {
-  const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD ?? '';
-  const name = process.env.BOOTSTRAP_ADMIN_NAME?.trim() || 'NextLoop Super Admin';
+function promptMaskedPassword(label: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!process.stdin.isTTY) {
+      reject(new Error('Interactive password prompt requires a TTY terminal.'));
+      return;
+    }
+
+    process.stdout.write(label);
+    const stdin = process.stdin;
+    const prevRaw = Boolean(stdin.isRaw);
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdin.setEncoding('utf8');
+
+    let value = '';
+    const onData = (ch: string) => {
+      for (const char of ch) {
+        if (char === '\r' || char === '\n') {
+          stdin.setRawMode(prevRaw);
+          stdin.pause();
+          stdin.removeListener('data', onData);
+          process.stdout.write('\n');
+          resolve(value);
+          return;
+        }
+        if (char === '\u0003') {
+          stdin.setRawMode(prevRaw);
+          stdin.pause();
+          stdin.removeListener('data', onData);
+          process.stdout.write('\n');
+          reject(new Error('Cancelled by user.'));
+          return;
+        }
+        if (char === '\u007f' || char === '\b') {
+          if (value.length > 0) {
+            value = value.slice(0, -1);
+            process.stdout.write('\b \b');
+          }
+          continue;
+        }
+        if (char >= ' ') {
+          value += char;
+          process.stdout.write('*');
+        }
+      }
+    };
+
+    stdin.on('data', onData);
+  });
+}
+
+async function resolveBootstrapInputs(): Promise<{
+  name: string;
+  email: string;
+  password: string;
+} | null> {
+  let email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase() || '';
+  let password = process.env.BOOTSTRAP_ADMIN_PASSWORD ?? '';
+  let name = process.env.BOOTSTRAP_ADMIN_NAME?.trim() || '';
+
+  if ((!email || !password) && process.stdin.isTTY) {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      if (!name) {
+        const enteredName = (
+          await rl.question('Super Admin full name [NextLoop Super Admin]: ')
+        ).trim();
+        name = enteredName || 'NextLoop Super Admin';
+      }
+      if (!email) {
+        email = (await rl.question('Super Admin email address: ')).trim().toLowerCase();
+      }
+    } finally {
+      rl.close();
+    }
+
+    if (!password) {
+      password = await promptMaskedPassword('Super Admin password (min 12 chars): ');
+      const confirm = await promptMaskedPassword('Confirm Super Admin password: ');
+      if (password !== confirm) {
+        console.error('Error: Passwords do not match.');
+        process.exitCode = 1;
+        return null;
+      }
+    }
+  }
+
+  if (!name) name = 'NextLoop Super Admin';
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    console.error('Error: Valid BOOTSTRAP_ADMIN_EMAIL environment variable is required.');
+    console.error('Error: Valid Super Admin email address is required.');
     process.exitCode = 1;
-    return;
+    return null;
   }
 
   if (password.length < 12) {
-    console.error('Error: BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters long.');
+    console.error('Error: Super Admin password must be at least 12 characters long.');
     process.exitCode = 1;
-    return;
+    return null;
   }
 
+  return { name, email, password };
+}
+
+async function bootstrap() {
   const db = getDb();
 
   // 1. Idempotently seed RBAC roles & permissions
@@ -67,7 +156,7 @@ async function bootstrap() {
       .onConflictDoNothing({ target: projects.slug });
   }
 
-  // 4. Create one-time Super Admin if none exists yet
+  // 4. Check existing Super Admin before prompting or creating
   const existingAdmins = await db
     .select({ id: users.id, email: users.email })
     .from(users)
@@ -80,6 +169,11 @@ async function bootstrap() {
     );
     return;
   }
+
+  const inputs = await resolveBootstrapInputs();
+  if (!inputs) return;
+
+  const { name, email, password } = inputs;
 
   const existingByEmail = await db
     .select({ id: users.id })

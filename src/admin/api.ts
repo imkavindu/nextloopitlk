@@ -142,15 +142,23 @@ export interface WebsiteSettingRecord {
   updatedAt: string;
 }
 
-export type StorageMode = 'r2' | 'local' | 'unconfigured';
+export type StorageMode = 'cloudinary' | 'unconfigured';
+
+export const MEDIA_FOLDERS = ['blog', 'projects', 'logos', 'seo', 'general'] as const;
+export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
 export interface MediaAssetRecord {
   id: string;
+  provider?: string;
+  cloudinaryAssetId?: string | null;
+  publicId?: string;
   filename: string;
   originalName: string;
   storageKey: string;
   url: string;
   mimeType: string;
+  format?: string | null;
+  folder: MediaFolder | string;
   sizeBytes: number;
   width: number | null;
   height: number | null;
@@ -499,9 +507,10 @@ export async function saveWebsiteSetting(payload: {
   return apiJson('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
 }
 
-// Media Library
+// Media Library (Cloudinary multipart upload)
 export async function listMedia(params?: {
   q?: string;
+  folder?: string;
   page?: number;
   limit?: number;
 }): Promise<{
@@ -513,21 +522,37 @@ export async function listMedia(params?: {
 }> {
   const qs = new URLSearchParams();
   if (params?.q) qs.set('q', params.q);
+  if (params?.folder && params.folder !== 'all') qs.set('folder', params.folder);
   if (params?.page) qs.set('page', String(params.page));
   if (params?.limit) qs.set('limit', String(params.limit));
   const query = qs.toString();
   return apiJson(`/api/admin/media${query ? `?${query}` : ''}`);
 }
 
-export async function uploadMedia(payload: {
-  originalName: string;
-  mimeType?: string;
-  dataBase64: string;
+export async function uploadMediaFile(payload: {
+  file: File;
+  folder: MediaFolder;
   altText?: string;
-  width?: number | null;
-  height?: number | null;
 }): Promise<{ asset: MediaAssetRecord; storageMode: StorageMode }> {
-  return apiJson('/api/admin/media', { method: 'POST', body: JSON.stringify(payload) });
+  const form = new FormData();
+  form.append('file', payload.file);
+  form.append('folder', payload.folder);
+  if (payload.altText) form.append('altText', payload.altText);
+
+  const res = await fetch('/api/admin/media/upload', {
+    method: 'POST',
+    credentials: 'include',
+    body: form,
+  });
+
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown> & {
+    error?: string;
+    message?: string;
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, data.error || data.message || `Upload failed (${res.status})`, data);
+  }
+  return data as { asset: MediaAssetRecord; storageMode: StorageMode };
 }
 
 export async function updateMedia(

@@ -12,8 +12,9 @@
 | Backup Tag | `3ed23e0` | `backup/pre-phase-04` |
 | Phase 04A | `e42dc00` | `ArchitectureSystemsVisual.tsx` SVG visual, Neon PostgreSQL + Drizzle schema (19 tables), Better Auth + RBAC, `bootstrapAdmin.ts`, staff overview/users/audit logs, `noindex` security headers |
 | Phase 04B | `ffca864` | TipTap rich-text blog CMS, server HTML sanitization, post revisions + restore, scheduled publishing handler, project portfolio CRUD + galleries + reorder, inquiries, website settings |
-| Phase 04C | `4ebcd8b` | Media library (JPEG/PNG/WebP/AVIF validation, Cloudflare R2 SigV4 + local dev storage, reference-checked delete), public `/api/public/*` CMS endpoints, `/rss.xml`, dynamic `/sitemap.xml`, `SEOHead` enhancements |
-| Phase 04D | *(Current commit)* | SSRF-safe RSS/Atom parser, Tech News sources & human-reviewed draft conversion pipeline, `AdminNewsPage`, security/regression test suite, and Phase 04 report |
+| Phase 04C | `4ebcd8b` | Initial Media Library UI, public `/api/public/*` CMS endpoints, `/rss.xml`, dynamic `/sitemap.xml`, `SEOHead` enhancements |
+| Phase 04D | `25a5012` | SSRF-safe RSS/Atom parser, Tech News sources & human-reviewed draft conversion pipeline, `AdminNewsPage`, security/regression test suite, and Phase 04 report |
+| Cloudinary Migration | *(Current commit)* | Replaced Cloudflare R2 & local disk fallback with official `cloudinary` Node.js SDK, streaming `multipart/form-data` binary uploads, Neon metadata columns (`0001_absent_epoch.sql`), folder organization (`nextloopit/{blog,projects,logos,seo,general}`), delivery optimization presets, and interactive TTY password bootstrap |
 
 ---
 
@@ -39,11 +40,13 @@
 - **Inquiries & Settings (`server/lib/admin/inquiriesSettingsHandler.ts`, `src/pages/admin/AdminInquiriesPage.tsx`, `src/pages/admin/AdminSettingsPage.tsx`):**
   - Persists validated `/api/contact` submissions into `contact_inquiries` for triage (`new`, `reviewed`, `replied`, `archived`) and manages `website_settings` entries (`site_profile`).
 
-### Phase 04C — Media Library, Public Content Integration & Dynamic SEO
-- **Media Library (`server/lib/mediaValidation.ts`, `server/lib/storage.ts`, `server/lib/admin/mediaHandler.ts`, `src/pages/admin/AdminMediaPage.tsx`, `src/admin/components/MediaPickerModal.tsx`):**
-  - Validates magic-byte file signatures exclusively for JPEG, PNG, WebP, and AVIF (rejecting SVG, HTML, scripts, executables, and MIME spoofing), caps uploads at 3 MB decoded, parses real image dimensions, and supports optional client-side WebP resizing (`maxWidth: 2000px`).
-  - Zero-dependency AWS SigV4 (`HMAC-SHA256`) driver for Cloudflare R2 (`R2_*`) with clean local filesystem fallback (`public/uploads/` — gitignored) in non-Vercel dev environments and HTTP `503` if R2 credentials are absent on Vercel.
-  - Reference-checked deletion (`DELETE /media/:id`) returns `409` with blocking post/project references unless explicitly forced.
+### Phase 04C — Media Library (Cloudinary Integration), Public Content & Dynamic SEO
+- **Cloudinary Media Storage (`server/lib/mediaValidation.ts`, `server/lib/storage.ts`, `server/lib/admin/mediaHandler.ts`, `api/admin/media/upload.ts`, `src/pages/admin/AdminMediaPage.tsx`, `src/admin/components/MediaPickerModal.tsx`, `src/lib/cloudinaryUrl.ts`):**
+  - Validates magic-byte file signatures exclusively for JPEG, PNG, WebP, and AVIF (rejecting SVG, HTML, scripts, executables, and MIME spoofing), caps decoded uploads at 3 MB, inspects image dimensions, and enforces authenticated staff upload rate limiting (`30 uploads / 10 min`).
+  - Streams binary `multipart/form-data` directly to `POST /api/admin/media/upload` without Base64 overhead (`bodyParser: false` on Vercel). Uses authenticated server-side Cloudinary SDK uploads organized into `nextloopit/blog`, `nextloopit/projects`, `nextloopit/logos`, `nextloopit/seo`, and `nextloopit/general` with unique UUID public IDs and orphan cleanup on DB failures.
+  - Persists Cloudinary metadata in Neon PostgreSQL (`0001_absent_epoch.sql`: `provider`, `cloudinary_asset_id`, `format`, `folder`, plus `storage_key` for `public_id` and `url` for `secure_url`). Never silently falls back to local disk in production.
+  - Applies controlled Cloudinary delivery presets (`f_auto, q_auto`, bounded widths for thumbnails/cards/articles/OG cards) while keeping project logos and screenshots at `'original'` quality.
+  - Reference-checked deletion (`DELETE /media/:id`) returns `409` with blocking post/project references unless explicitly forced, and destroys Cloudinary assets via stored `public_id` with CDN invalidation.
 - **Public Content API & Dynamic SEO (`server/lib/publicRouter.ts`, `api/public/[...route].ts`, `src/lib/publicApi.ts`, `src/components/SEOHead.tsx`):**
   - `/api/public/posts`, `/api/public/posts/:slug`, `/api/public/projects`, `/api/public/projects/:slug` strictly filter for `published` records (`draft`/`scheduled`/`archived` return `404` anonymously; `?preview=1` works only with verified staff cookies + `posts:read` / `projects:read` and sets `Cache-Control: no-store`).
   - Integrated into `InsightsPage.tsx`, `InsightDetailPage.tsx` (with `Article` JSON-LD and OG/Twitter image tags), `InsightsPreviewSection.tsx`, `ProductEcosystemSection.tsx`, `SelectedWorkSection.tsx`, `ProductsPage.tsx`, `ProductDetailPage.tsx`, and `CaseStudiesPage.tsx`.
@@ -73,11 +76,10 @@ Configure these server-only variables in `.env` (local) or Vercel Project Settin
 | `BOOTSTRAP_ADMIN_PASSWORD` | One-time Super Admin password (>=10 chars) used only during initial bootstrap |
 | `BOOTSTRAP_ADMIN_NAME` | Optional display name for initial Super Admin account |
 | `CRON_SECRET` | Bearer secret protecting `/api/admin/cron/publish-scheduled` |
-| `R2_ACCOUNT_ID` | Cloudflare account ID for R2 object storage |
-| `R2_ACCESS_KEY_ID` | R2 S3-compatible access key ID |
-| `R2_SECRET_ACCESS_KEY` | R2 S3-compatible secret access key |
-| `R2_BUCKET_NAME` | Target Cloudflare R2 bucket name |
-| `R2_PUBLIC_URL` | Public HTTPS bucket/CDN base URL serving uploaded images |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for server-side media uploads & delivery |
+| `CLOUDINARY_API_KEY` | Cloudinary API key (server-only) |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret (server-only, never exposed to client bundles) |
+| `CLOUDINARY_FOLDER` | Root Cloudinary asset folder (defaults to `nextloopit`) |
 | `GEMINI_API_KEY` | Server-only Google Gemini API key used by `/api/chat` |
 | `GEMINI_MODEL` | Optional Gemini model override (defaults to `gemini-2.5-flash`) |
 | `EMAIL_USER` | SMTP/Gmail username for `/api/contact` outbound notifications |
@@ -156,7 +158,7 @@ All checks executed against the live Neon `nextloop-it-cms` database and product
 
 ## 7. Remaining Limitations & Production Readiness Checklist
 
-1. **Cloudflare R2 Credentials Required in Vercel:** Production media uploads on Vercel return `503` with guidance until `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL` are added to Vercel environment variables. Local development automatically uses `public/uploads/`.
+1. **Cloudinary Credentials Required:** Media uploads require `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_FOLDER` (`nextloopit`) in `.env` (local) and Vercel environment settings (production). Unconfigured environments return HTTP `503` with guidance rather than falling back to local filesystem storage. Also note that Cloudinary `upload` delivery URLs are public CDN URLs, so confidential or unapproved client assets must not be uploaded before approval.
 2. **Distributed Rate Limiting:** In-memory rate limiting resets across serverless cold starts unless `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured in Vercel.
 3. **Production Staff Provisioning:** Neon currently contains 0 staff user rows (`users: 0`) and only the 5 legacy projects in `draft` state. Run `npm run admin:bootstrap` with production credentials prior to first login, and change the password or rotate secrets as needed.
 4. **Vercel Cron:** Add a `crons` entry in `vercel.json` or an external cron caller targeting `/api/admin/cron/publish-scheduled` with `CRON_SECRET` when scheduled publishing cadence tighter than opportunistic public traffic triggers is desired.

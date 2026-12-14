@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { SEOHead } from '../components/SEOHead';
 import { ArticleDetailLayout } from '../components/insights/InsightsUI';
+import { optimizeCloudinaryUrl } from '../lib/cloudinaryUrl';
 import {
   fetchPublicPostBySlug,
   type PublicPostDetail,
@@ -65,7 +66,7 @@ export const InsightDetailPage = () => {
             url: 'https://www.nextloopit.com/',
           },
           ...(post.ogImageUrl || post.featuredImageUrl
-            ? { image: post.ogImageUrl || post.featuredImageUrl }
+            ? { image: optimizeCloudinaryUrl(post.ogImageUrl || post.featuredImageUrl, 'og') }
             : {}),
         }
       : null;
@@ -81,7 +82,7 @@ export const InsightDetailPage = () => {
         }
         path={`/insights/${slug || ''}`}
         type="article"
-        image={post?.ogImageUrl || post?.featuredImageUrl}
+        image={optimizeCloudinaryUrl(post?.ogImageUrl || post?.featuredImageUrl, 'og') || null}
         jsonLd={jsonLd}
         noIndex={isPreview || !post}
       />
