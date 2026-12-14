@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
+import { ProductShowcaseMockup } from '../components/ProductShowcaseMockup';
 import { PRODUCTS } from '../data/corporate';
 
 export const ProductsPage = () => {
@@ -29,7 +30,7 @@ export const ProductsPage = () => {
 
         {/* Live Products */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-display font-bold text-[var(--text-primary)]">
               Live Products
             </h2>
@@ -37,25 +38,25 @@ export const ProductsPage = () => {
               Available Now
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {liveProducts.map((product) => (
               <div
                 key={product.slug}
-                className="surface-card surface-card-hover rounded-2xl p-6 flex flex-col justify-between gap-6"
+                className="group surface-card surface-card-hover rounded-2xl p-6 flex flex-col justify-between gap-6"
               >
-                <div className="space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center">
-                    <product.icon className="w-5 h-5" />
-                  </div>
+                <div className="space-y-4">
                   <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
                     {product.category}
                   </span>
-                  <h3 className="text-xl font-display font-bold text-[var(--text-primary)]">
-                    {product.name}
-                  </h3>
-                  <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                    {product.summary}
-                  </p>
+                  <ProductShowcaseMockup slug={product.slug} />
+                  <div>
+                    <h3 className="text-xl font-display font-bold text-[var(--text-primary)] mb-1.5">
+                      {product.name}
+                    </h3>
+                    <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                      {product.summary}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
@@ -83,7 +84,7 @@ export const ProductsPage = () => {
 
         {/* Upcoming Platforms */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-display font-bold text-[var(--text-primary)]">
               Upcoming Platforms
             </h2>
@@ -91,32 +92,35 @@ export const ProductsPage = () => {
               In Development — Not Yet Launched
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {upcomingProducts.map((product) => (
               <div
                 key={product.slug}
-                className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-6"
+                className="group surface-card rounded-2xl p-6 flex flex-col justify-between gap-6"
               >
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--accent-violet-soft)] text-[var(--accent-secondary)] flex items-center justify-center">
-                      <product.icon className="w-5 h-5" />
-                    </div>
+                    <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                      {product.category}
+                    </span>
                     <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[var(--accent-violet-soft)] text-[var(--accent-secondary)]">
                       {product.statusLabel}
                     </span>
                   </div>
-                  <h3 className="text-xl font-display font-bold text-[var(--text-primary)]">
-                    {product.name}
-                  </h3>
-                  {product.plannedDomain && (
-                    <span className="text-xs font-mono text-[var(--accent-primary)] block">
-                      Planned: {product.plannedDomain}
-                    </span>
-                  )}
-                  <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                    {product.summary}
-                  </p>
+                  <ProductShowcaseMockup slug={product.slug} />
+                  <div>
+                    <h3 className="text-xl font-display font-bold text-[var(--text-primary)]">
+                      {product.name}
+                    </h3>
+                    {product.plannedDomain && (
+                      <span className="text-xs font-mono text-[var(--accent-primary)] block mt-1">
+                        Planned: {product.plannedDomain}
+                      </span>
+                    )}
+                    <p className="text-sm text-[var(--text-muted)] leading-relaxed mt-2">
+                      {product.summary}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="pt-4 border-t border-[var(--border-subtle)]">

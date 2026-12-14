@@ -12,7 +12,9 @@ import {
 import { SEOHead } from '../components/SEOHead';
 import { HeroCanvas } from '../components/HeroCanvas';
 import { ContactFormCard } from '../components/ContactFormCard';
-import { useRevealOnScroll } from '../hooks/useGsap';
+import { ProductShowcaseMockup } from '../components/ProductShowcaseMockup';
+import { useGsapContext, useRevealOnScroll } from '../hooks/useGsap';
+import { gsap, EASE, prefersReducedMotion } from '../lib/gsap';
 import {
   CAPABILITY_GROUPS,
   CASE_STUDIES,
@@ -20,14 +22,44 @@ import {
   INSIGHT_CATEGORIES,
   PRODUCTS,
   SOLUTIONS,
-  UPCOMING_TOOL_CATEGORIES,
 } from '../data/corporate';
 
 export const HomePage = () => {
-  const solutionsScope = useRevealOnScroll<HTMLElement>({ y: 28, stagger: 0.06 });
-  const productsScope = useRevealOnScroll<HTMLElement>({ y: 28, stagger: 0.06 });
-  const caseScope = useRevealOnScroll<HTMLElement>({ y: 28, stagger: 0.07 });
-  const capScope = useRevealOnScroll<HTMLElement>({ y: 24, stagger: 0.06 });
+  const heroScope = useGsapContext<HTMLElement>((_ctx, el) => {
+    if (prefersReducedMotion()) return;
+
+    const tl = gsap.timeline({ defaults: { ease: EASE.expo } });
+    tl.from(el.querySelectorAll('[data-hero-stagger]'), {
+      y: 22,
+      opacity: 0,
+      duration: 0.75,
+      stagger: 0.08,
+      clearProps: 'transform,opacity',
+    });
+
+    // Controlled scroll-linked drift on the hero ambient studio glow (no scroll hijacking)
+    const glow = el.querySelector('[data-hero-glow]');
+    if (glow) {
+      gsap.to(glow, {
+        yPercent: 20,
+        opacity: 0.12,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.8,
+        },
+      });
+    }
+  });
+
+  const companyScope = useRevealOnScroll<HTMLElement>({ y: 24, stagger: 0.07 });
+  const solutionsScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.06 });
+  const productsScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.08 });
+  const caseScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.08 });
+  const capScope = useRevealOnScroll<HTMLElement>({ y: 22, stagger: 0.06 });
+  const ecosystemScope = useRevealOnScroll<HTMLElement>({ y: 26, stagger: 0.08 });
 
   const ecosystemProducts = PRODUCTS.filter((p) => p.featuredOnHome);
   const studioProduct = PRODUCTS.find((p) => p.slug === 'nextloop-studio');
@@ -41,32 +73,45 @@ export const HomePage = () => {
         path="/"
       />
 
-      {/* 1. Cinematic 3D Corporate Hero */}
-      <section className="relative pt-28 pb-16 sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-28 overflow-hidden">
+      {/* Chapter 1: Cinematic 3D Corporate Hero */}
+      <section
+        ref={heroScope}
+        className="relative pt-24 pb-16 sm:pt-30 sm:pb-20 lg:pt-32 lg:pb-24 overflow-hidden"
+      >
         <div
+          data-hero-glow
           aria-hidden
-          className="pointer-events-none absolute -top-24 right-0 w-[520px] h-[520px] rounded-full blur-[120px] opacity-25 bg-gradient-to-br from-[#2563eb] to-[#7c3aed]"
+          className="pointer-events-none absolute -top-24 right-0 w-[480px] h-[480px] rounded-full blur-[130px] opacity-25 bg-gradient-to-br from-[#2563eb] to-[#7c3aed]"
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <span className="eyebrow">
+              <span data-hero-stagger className="eyebrow">
                 <span className="w-5 h-px bg-[var(--accent-primary)]" />
                 {COMPANY_INFO.legalName} • {COMPANY_INFO.country}
               </span>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.75rem] font-display font-bold tracking-tight leading-[1.08] text-[var(--text-primary)]">
+              <h1
+                data-hero-stagger
+                className="text-3xl sm:text-5xl lg:text-[3.75rem] font-display font-bold tracking-tight leading-[1.08] text-[var(--text-primary)]"
+              >
                 Engineering the{' '}
                 <span className="text-accent-gradient">Next Digital Era.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+              <p
+                data-hero-stagger
+                className="text-base sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed"
+              >
                 We build intelligent software, scalable digital platforms, and AI-powered solutions
                 that help businesses move forward.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+              <div
+                data-hero-stagger
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1"
+              >
                 <Link
                   to="/contact"
                   className="btn-primary px-6 py-3.5 rounded-xl text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2"
@@ -81,9 +126,12 @@ export const HomePage = () => {
                 </Link>
               </div>
 
-              <div className="pt-4 border-t border-[var(--border-subtle)] grid grid-cols-2 sm:grid-cols-3 gap-4 max-w-xl">
+              <div
+                data-hero-stagger
+                className="pt-5 border-t border-[var(--border-subtle)] grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-4 max-w-xl"
+              >
                 <div>
-                  <span className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
                     Core Focus
                   </span>
                   <span className="text-sm font-semibold text-[var(--text-primary)]">
@@ -91,15 +139,15 @@ export const HomePage = () => {
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
                     Architecture
                   </span>
                   <span className="text-sm font-semibold text-[var(--text-primary)]">
                     Security &amp; Scale First
                   </span>
                 </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <span className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
+                <div>
+                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] block">
                     Engagement
                   </span>
                   <span className="text-sm font-semibold text-[var(--text-primary)]">
@@ -109,37 +157,32 @@ export const HomePage = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/55 overflow-hidden">
-                <HeroCanvas />
-                <div className="px-4 py-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
-                  <span>NEXTLOOP CORE // CONTINUOUS SYSTEMS</span>
-                  <span className="text-[var(--accent-primary)]">WEBGL + FALLBACK</span>
-                </div>
-              </div>
+            {/* Borderless floating 3D metallic centerpiece */}
+            <div className="lg:col-span-5 relative">
+              <HeroCanvas />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Company Introduction */}
-      <section className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
+      {/* Chapter 2: Company Introduction */}
+      <section ref={companyScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-5 space-y-4">
-              <span className="eyebrow">About the Company</span>
+            <div data-reveal className="lg:col-span-5 space-y-4">
+              <span className="eyebrow">01 / Company Identity</span>
               <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
                 A Technology Company Built Around Product Craft &amp; Engineering Rigor
               </h2>
             </div>
 
             <div className="lg:col-span-7 space-y-6">
-              <p className="text-base text-[var(--text-secondary)] leading-relaxed">
+              <p data-reveal className="text-base text-[var(--text-secondary)] leading-relaxed">
                 {COMPANY_INFO.legalName} is a Sri Lanka-based private limited technology company
                 specializing in custom software engineering, modern web and e-commerce platforms,
                 AI-assisted business automation, and multi-tenant SaaS products.
               </p>
-              <p className="text-base text-[var(--text-muted)] leading-relaxed">
+              <p data-reveal className="text-base text-[var(--text-muted)] leading-relaxed">
                 Alongside client engineering engagements, we design and operate our own software
                 products — bringing real-world production discipline, clean architecture, and
                 transparent collaboration to every system we deliver.
@@ -159,7 +202,7 @@ export const HomePage = () => {
                     desc: 'Clear milestones, security hygiene, and direct engineering communication.',
                   },
                 ].map((pillar) => (
-                  <div key={pillar.title} className="surface-card rounded-xl p-4">
+                  <div key={pillar.title} data-reveal className="surface-card rounded-xl p-4">
                     <h3 className="text-sm font-display font-semibold text-[var(--text-primary)] mb-1.5">
                       {pillar.title}
                     </h3>
@@ -169,7 +212,7 @@ export const HomePage = () => {
                   </div>
                 ))}
               </div>
-              <div>
+              <div data-reveal>
                 <Link
                   to="/company"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-primary)] hover:underline"
@@ -182,12 +225,12 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* 3. Technology Solutions (Bento Grid) */}
+      {/* Chapter 3: Technology Solutions (Bento Grid) */}
       <section ref={solutionsScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-2xl space-y-3">
-              <span className="eyebrow">Technology Solutions</span>
+              <span className="eyebrow">02 / Technology Solutions</span>
               <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
                 End-to-End Engineering Capabilities
               </h2>
@@ -233,12 +276,12 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* 4. Product Ecosystem */}
+      {/* Chapter 4: Product Ecosystem (with Interactive UI Mockups) */}
       <section ref={productsScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-2xl space-y-3">
-              <span className="eyebrow">Product Ecosystem</span>
+              <span className="eyebrow">03 / Product Ecosystem</span>
               <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
                 Platforms Engineered by NextLoop IT
               </h2>
@@ -254,15 +297,15 @@ export const HomePage = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {ecosystemProducts.map((product) => (
               <div
                 key={product.slug}
                 data-reveal
-                className="surface-card surface-card-hover rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
+                className="group surface-card surface-card-hover rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       {product.category}
                     </span>
@@ -277,15 +320,19 @@ export const HomePage = () => {
                     </span>
                   </div>
 
-                  <h3 className="text-xl sm:text-2xl font-display font-bold text-[var(--text-primary)] mb-2">
-                    {product.name}
-                  </h3>
-                  <p className="text-sm font-medium text-[var(--accent-primary)] mb-3">
-                    {product.tagline}
-                  </p>
-                  <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                    {product.summary}
-                  </p>
+                  <ProductShowcaseMockup slug={product.slug} />
+
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-display font-bold text-[var(--text-primary)] mb-1.5">
+                      {product.name}
+                    </h3>
+                    <p className="text-sm font-medium text-[var(--accent-primary)] mb-2.5">
+                      {product.tagline}
+                    </p>
+                    <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                      {product.summary}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-[var(--border-subtle)]">
@@ -312,12 +359,12 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* 5. Featured Case Studies */}
+      {/* Chapter 5: Featured Case Studies */}
       <section ref={caseScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-2xl space-y-3">
-              <span className="eyebrow">Featured Case Studies</span>
+              <span className="eyebrow">04 / Featured Case Studies</span>
               <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
                 Verified Production Systems
               </h2>
@@ -334,7 +381,7 @@ export const HomePage = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {CASE_STUDIES.map((cs) => (
               <div
                 key={cs.slug}
@@ -388,11 +435,11 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* 6. Technology & Development Capabilities */}
+      {/* Chapter 6: Technology & Development Capabilities */}
       <section ref={capScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="max-w-2xl space-y-3 mb-12">
-            <span className="eyebrow">Engineering Stack &amp; Capabilities</span>
+            <span className="eyebrow">05 / Engineering Capabilities</span>
             <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
               Modern Foundations for Resilient Systems
             </h2>
@@ -429,11 +476,11 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* 7 & 8. Upcoming Platforms: NextLoop Studio Showcase & NextLoop Tools Preview */}
-      <section className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
+      {/* Chapters 7 & 8: NextLoop Studio Showcase & NextLoop Tools Preview */}
+      <section ref={ecosystemScope} className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
           <div className="max-w-2xl space-y-3 mb-10">
-            <span className="eyebrow">Upcoming Ecosystem Platforms</span>
+            <span className="eyebrow">06 / Upcoming Platforms</span>
             <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[var(--text-primary)]">
               Next-Generation Platforms in Development
             </h2>
@@ -444,9 +491,11 @@ export const HomePage = () => {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* NextLoop Studio Showcase */}
             {studioProduct && (
-              <div className="lg:col-span-7 surface-card rounded-2xl p-7 sm:p-9 flex flex-col justify-between gap-6 relative overflow-hidden">
+              <div
+                data-reveal
+                className="lg:col-span-7 surface-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6"
+              >
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[var(--accent-secondary)]">
@@ -460,10 +509,13 @@ export const HomePage = () => {
                   <h3 className="text-2xl sm:text-3xl font-display font-bold text-[var(--text-primary)]">
                     AI-Powered Business &amp; Marketing SaaS Platform
                   </h3>
-                  <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+
+                  <ProductShowcaseMockup slug="nextloop-studio" />
+
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                     {studioProduct.overview}
                   </p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                     {studioProduct.capabilities.map((cap) => (
                       <li
                         key={cap}
@@ -493,9 +545,11 @@ export const HomePage = () => {
               </div>
             )}
 
-            {/* NextLoop Tools Preview */}
             {toolsProduct && (
-              <div className="lg:col-span-5 surface-card rounded-2xl p-7 sm:p-8 flex flex-col justify-between gap-6">
+              <div
+                data-reveal
+                className="lg:col-span-5 surface-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6"
+              >
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[var(--accent-primary)]">
@@ -509,24 +563,12 @@ export const HomePage = () => {
                   <h3 className="text-2xl font-display font-bold text-[var(--text-primary)]">
                     Free Online Tools Platform
                   </h3>
+
+                  <ProductShowcaseMockup slug="nextloop-tools" />
+
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                     {toolsProduct.summary}
                   </p>
-                  <div className="space-y-2 pt-1">
-                    {UPCOMING_TOOL_CATEGORIES.map((cat) => (
-                      <div
-                        key={cat.title}
-                        className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-                      >
-                        <div className="text-xs font-semibold text-[var(--text-primary)]">
-                          {cat.title}
-                        </div>
-                        <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                          {cat.description}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="pt-4 border-t border-[var(--border-subtle)]">
@@ -543,13 +585,13 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* 9. NextLoop Insights Preview */}
+      {/* Chapter 9: NextLoop Insights Preview */}
       <section className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="surface-card rounded-2xl p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <span className="eyebrow">
-                <BookOpen className="w-3.5 h-3.5" /> NextLoop Insights
+                <BookOpen className="w-3.5 h-3.5" /> 07 / NextLoop Insights
               </span>
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-[var(--text-primary)]">
                 Engineering Articles, Architecture Notes &amp; Verified Tech Briefings
@@ -585,7 +627,7 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* 10. Corporate Contact CTA */}
+      {/* Chapter 10: Corporate Contact CTA */}
       <section id="contact" className="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <ContactFormCard compact />
